@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { formatTime } from '../lib/dates'
 import { assignColumns, clampStart, DAY, snap, SNAP } from '../lib/layout'
-import { blockTask, live, useStore } from '../lib/store'
+import { blockTask, live, toggleTask, useStore } from '../lib/store'
 import type { Block } from '../lib/types'
 import { useNowMinutes, useToday } from '../lib/ui'
+import { undoable } from '../lib/undo'
 import { BlockEditor, type BlockDraft } from './BlockEditor'
+import { Icon } from './Icon'
 import { TASK_DRAG_TYPE } from './TaskRow'
 
 const HOUR_H = 52
@@ -135,6 +137,12 @@ export function Timeline({ date, active = true }: { date: string; active?: boole
           blockTask(id, date, clampStart(snap(minuteAt(e.clientY)), 30))
         }}
       >
+        {date === today && (
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 bg-zinc-100/70 dark:bg-zinc-950/50"
+            style={{ height: px(now) }}
+          />
+        )}
         {Array.from({ length: 24 }, (_, h) => (
           <div
             key={h}
@@ -148,6 +156,15 @@ export function Timeline({ date, active = true }: { date: string; active?: boole
           </div>
         ))}
 
+        {!shown.length && (
+          <p
+            className="pointer-events-none absolute right-3 text-center text-xs text-zinc-400"
+            style={{ top: px((date === today ? Math.ceil(now / 60) * 60 : 9 * 60) + 20), left: GUTTER }}
+          >
+            Nothing blocked. Click a time to add a block, or use the clock on a task.
+          </p>
+        )}
+
         {dropAt !== null && (
           <div
             className="pointer-events-none absolute right-2 rounded-md border-2 border-dashed border-indigo-400 bg-indigo-500/10"
@@ -158,9 +175,10 @@ export function Timeline({ date, active = true }: { date: string; active?: boole
         {shown.map((b) => {
           const task = b.task_id ? tasks[b.task_id] : undefined
           const area = task?.area_id ? areas[task.area_id] : undefined
-          const color = area?.color ?? (task ? '#6366f1' : '#71717a')
+          const color = area?.color ?? '#71717a'
           const { col, cols } = columns[b.id] ?? { col: 0, cols: 1 }
-          const short = b.duration_min <= 30
+          // Under an hour there is room for one line only: title and time side by side.
+          const short = b.duration_min < 60
           return (
             <div
               key={b.id}
@@ -181,21 +199,43 @@ export function Timeline({ date, active = true }: { date: string; active?: boole
               onPointerUp={onPointerUp}
               onPointerCancel={() => setDrag(null)}
             >
-              <div className={`flex gap-2 ${short ? 'items-center leading-none' : 'flex-col gap-0 pt-1'}`} style={short ? { height: '100%' } : undefined}>
-                <span className={`truncate font-medium ${task?.done ? 'line-through' : ''}`}>
-                  {task?.title ?? (b.label || 'Block')}
-                </span>
-                <span className="shrink-0 text-[10px] text-zinc-500 tabular-nums dark:text-zinc-400">
-                  {formatTime(b.start_min)}–{formatTime(b.start_min + b.duration_min)}
-                </span>
+              <div className={`flex gap-1.5 ${short ? 'h-full items-center' : 'items-start pt-1'}`}>
+                {task && b.duration_min >= 30 && (
+                  <button
+                    role="checkbox"
+                    aria-checked={task.done}
+                    aria-label={task.done ? `Reopen ${task.title}` : `Complete ${task.title}`}
+                    className={`flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border-[1.5px] ${
+                      task.done ? 'text-white' : 'text-transparent'
+                    }`}
+                    style={{ borderColor: color, background: task.done ? color : undefined }}
+                    // Not a drag: keep the press from starting one.
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() =>
+                      task.done ? toggleTask(task.id) : undoable(`Completed “${task.title}”`, () => toggleTask(task.id))
+                    }
+                  >
+                    <Icon name="check" size={10} />
+                  </button>
+                )}
+                <div className={`min-w-0 flex-1 ${short ? 'flex items-center gap-2' : ''}`}>
+                  <div className={`truncate font-medium ${task?.done ? 'line-through' : ''}`}>
+                    {task?.title ?? (b.label || 'Block')}
+                  </div>
+                  <div className="shrink-0 text-[10px] text-zinc-500 tabular-nums dark:text-zinc-400">
+                    {formatTime(b.start_min)}–{formatTime(b.start_min + b.duration_min)}
+                  </div>
+                </div>
               </div>
               <div
-                className="absolute right-0 bottom-0 left-0 h-2 cursor-ns-resize touch-none"
+                className="absolute inset-x-0 bottom-0 flex h-2.5 cursor-ns-resize touch-none items-center justify-center"
                 onPointerDown={(e) => onPointerDown(e, b, 'resize')}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerCancel={() => setDrag(null)}
-              />
+              >
+                {b.duration_min >= 45 && <span className="h-0.5 w-6 rounded-full bg-current opacity-25" />}
+              </div>
             </div>
           )
         })}

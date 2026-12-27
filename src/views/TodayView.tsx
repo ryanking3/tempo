@@ -40,6 +40,7 @@ export function TodayView() {
     return map
   }, [blocks, date])
 
+  const unblocked = planned.filter((t) => !blockStart.has(t.id))
   const plannedMin = planned.reduce((sum, t) => sum + (t.estimate_min ?? 0), 0)
   const total = planned.length + done.length
   const go = (d: string) => setDate(d === today ? null : d)
@@ -212,8 +213,27 @@ export function TodayView() {
           )}
         </div>
 
-        <div className={`min-h-0 ${pane === 'timeline' ? '' : 'hidden md:block'}`}>
-          <Timeline date={date} active={pane === 'timeline' || isDesktop} />
+        <div className={`flex min-h-0 flex-col ${pane === 'timeline' ? '' : 'hidden md:flex'}`}>
+          {/* On a phone the list is on another tab, so tasks without a time are offered here. */}
+          {unblocked.length > 0 && (
+            <div className="mb-2 flex items-center gap-1.5 overflow-x-auto md:hidden" aria-label="Not on the timeline">
+              <span className="shrink-0 text-xs text-zinc-400">No time yet</span>
+              {unblocked.map((t) => (
+                <button
+                  key={t.id}
+                  className="chip shrink-0 cursor-pointer border border-dashed border-zinc-300 bg-transparent py-1 dark:border-zinc-700 dark:bg-transparent"
+                  onClick={() => blockTask(t.id, date)}
+                  title="Add to the timeline"
+                >
+                  <Icon name="plus" size={12} />
+                  {t.title}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="min-h-0 flex-1">
+            <Timeline date={date} active={pane === 'timeline' || isDesktop} />
+          </div>
         </div>
       </div>
     </div>
