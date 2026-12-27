@@ -147,10 +147,14 @@ export function Timeline({ date, active = true }: { date: string; active?: boole
           <div
             key={h}
             data-hour={h}
-            className="absolute right-0 left-0 border-t border-zinc-100 dark:border-zinc-800"
+            className="absolute right-0 left-0"
             style={{ top: px(h * 60), height: HOUR_H }}
           >
-            <span className="pointer-events-none absolute -top-2 left-2 bg-white pr-1 text-[10px] text-zinc-400 tabular-nums dark:bg-zinc-900">
+            <span
+              className="pointer-events-none absolute top-0 right-0 border-t border-zinc-200/80 dark:border-zinc-800"
+              style={{ left: GUTTER - 4 }}
+            />
+            <span className="pointer-events-none absolute -top-2 left-2 text-[10px] text-zinc-400 tabular-nums">
               {h > 0 ? formatTime(h * 60) : ''}
             </span>
           </div>

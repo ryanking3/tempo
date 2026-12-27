@@ -182,7 +182,8 @@ function Shell({ email }: { email: string | null }) {
         </header>
 
         <div className="relative flex min-h-0 flex-1 flex-col">
-        <main className={`min-h-0 flex-1 p-4 ${view === 'today' ? '' : 'overflow-y-auto'}`}>
+        {/* Keyed by view so each screen opens at its top, not at the last one's scroll position. */}
+        <main key={view} className={`min-h-0 flex-1 p-4 ${view === 'today' ? '' : 'overflow-y-auto'}`}>
           {view === 'today' && <TodayView />}
           {view === 'inbox' && <InboxView />}
           {view === 'upcoming' && <UpcomingView />}

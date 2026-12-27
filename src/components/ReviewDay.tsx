@@ -3,6 +3,7 @@ import { addDays, formatDay, formatDuration } from '../lib/dates'
 import { partitionDay } from '../lib/day'
 import { live, toggleCheck, toggleTask, useStore } from '../lib/store'
 import { useTasks, useToday, useUi } from '../lib/ui'
+import { undoable } from '../lib/undo'
 import { Modal } from './Modal'
 
 /** End-of-day review: what got done, and where each unfinished task goes. */
@@ -36,7 +37,11 @@ export function ReviewDay({ onClose }: { onClose: () => void }) {
           <button
             className="btn"
             disabled={!left.length}
-            onClick={() => left.forEach((t) => patch('tasks', t.id, { scheduled_date: next }))}
+            onClick={() =>
+              undoable(`Moved ${left.length} to ${nextLabel.toLowerCase()}`, () =>
+                left.forEach((t) => patch('tasks', t.id, { scheduled_date: next })),
+              )
+            }
           >
             Move all to {nextLabel.toLowerCase()}
           </button>

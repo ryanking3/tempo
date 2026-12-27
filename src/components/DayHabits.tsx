@@ -3,6 +3,7 @@ import { checkedDates, streak, weekCount } from '../lib/habits'
 import { live, toggleCheck, useStore } from '../lib/store'
 import type { Habit } from '../lib/types'
 import { useToday } from '../lib/ui'
+import { Icon } from './Icon'
 
 function HabitRow({ habit, date, showStreak }: { habit: Habit; date: string; showStreak: boolean }) {
   const checks = useStore((s) => s.data.checks)
@@ -21,7 +22,7 @@ function HabitRow({ habit, date, showStreak }: { habit: Habit; date: string; sho
           done ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-zinc-300 hover:border-emerald-500 dark:border-zinc-600'
         }`}
       >
-        {done ? '✓' : ''}
+        {done && <Icon name="check" size={12} />}
       </button>
       <span className={`min-w-0 flex-1 truncate text-sm ${done ? 'text-zinc-400 line-through' : ''}`}>{habit.name}</span>
       {showStreak && habit.target_per_week < 7 && (
@@ -30,8 +31,9 @@ function HabitRow({ habit, date, showStreak }: { habit: Habit; date: string; sho
         </span>
       )}
       {showStreak && s.count > 0 && (
-        <span className="chip" title="Streak">
-          🔥 {s.count}
+        <span className="chip" title="Current streak">
+          <Icon name="flame" size={12} className="text-orange-500" />
+          {s.count}
           {s.unit}
         </span>
       )}

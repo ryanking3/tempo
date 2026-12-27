@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { DayHabits } from '../components/DayHabits'
 import { Icon } from '../components/Icon'
 import { Timeline } from '../components/Timeline'
@@ -45,6 +45,20 @@ export function TodayView() {
   const total = planned.length + done.length
   const go = (d: string) => setDate(d === today ? null : d)
   const empty = total === 0 && overdue.length === 0
+
+  // ← and → move between days, T returns to today (when not typing or in a dialog).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      const typing = el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
+      if (typing || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[role="dialog"]')) return
+      if (e.key === 'ArrowLeft') setDate(addDays(date, -1) === today ? null : addDays(date, -1))
+      else if (e.key === 'ArrowRight') setDate(addDays(date, 1) === today ? null : addDays(date, 1))
+      else if (e.key === 't') setDate(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [date, today, setDate])
 
   const blockAction = (t: Task) =>
     blockStart.has(t.id) ? undefined : (
@@ -131,7 +145,7 @@ export function TodayView() {
       </div>
 
       <div className="mt-4 grid min-h-0 flex-1 gap-4 md:grid-cols-2">
-        <div className={`min-h-0 overflow-y-auto ${pane === 'list' ? '' : 'hidden md:block'}`}>
+        <div className={`min-h-0 min-w-0 overflow-y-auto ${pane === 'list' ? '' : 'hidden md:block'}`}>
           {overdue.length > 0 && (
             <>
               <div className="section-title !mt-0 text-red-600 dark:text-red-400">
@@ -213,7 +227,7 @@ export function TodayView() {
           )}
         </div>
 
-        <div className={`flex min-h-0 flex-col ${pane === 'timeline' ? '' : 'hidden md:flex'}`}>
+        <div className={`flex min-h-0 min-w-0 flex-col ${pane === 'timeline' ? '' : 'hidden md:flex'}`}>
           {/* On a phone the list is on another tab, so tasks without a time are offered here. */}
           {unblocked.length > 0 && (
             <div className="mb-2 flex items-center gap-1.5 overflow-x-auto md:hidden" aria-label="Not on the timeline">

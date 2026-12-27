@@ -6,6 +6,7 @@ folder with no earlier conversation. Deeper detail:
 - [PRD.md](PRD.md) — what the product is, decisions, roadmap
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — data model, sync engine, how each feature works
 - [docs/SETUP.md](docs/SETUP.md) — Supabase, push reminders, hosting, installing on devices
+- [docs/DESIGN.md](docs/DESIGN.md) — UX principles the interface follows, and how to evaluate a change
 
 ## What it is
 
@@ -75,6 +76,7 @@ src/lib/          Logic with no React: the part that carries the tests
   focus.ts        Focus-timer session store
   notify.ts, push.ts, useReminders.ts   Notifications
   ui.ts           UI state store (view, date, open dialogs) and shared hooks
+  undo.ts         Toast store and `undoable()`, which wraps a change so it can be reversed
 src/components/   Timeline, TaskRow, editors, dialogs, FocusBar, DayHabits
 src/views/        One file per nav destination
 public/sw.js      Service worker: offline shell, push
@@ -106,6 +108,13 @@ e2e/              Playwright specs
 - Styling is Tailwind v4. Shared classes (`btn`, `input`, `card`, `chip`,
   `label`, `section-title`) are in `src/index.css`. Every new screen must work
   at phone width and in dark mode.
+- **Destructive or bulk changes go through `undoable()`** (`src/lib/undo.ts`) so
+  the toast offers Undo, instead of a confirm dialog.
+- **Nothing may shift the page under the pointer** when focus changes: a tap
+  that starts while something collapses lands on the wrong control. Swap
+  content in place (see the capture hints) or float it.
+- Icons come from `src/components/Icon.tsx` only; add a path there rather than
+  using an emoji or text glyph.
 - New interactive elements get an accessible name; tests find things by role
   and label, with `data-testid` only for containers (`task-row`, `block`,
   `timeline`, `focus-bar`, `habit-row`…).

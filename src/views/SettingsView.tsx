@@ -71,7 +71,7 @@ function Reminders() {
               : 'On, while Tempo is open. Push to a closed app needs an account and a push key (see README).'}
       </p>
       {message && <p className="text-xs text-red-600 dark:text-red-400">{message}</p>}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <label className="label" htmlFor="r-lead">
             Before a block
@@ -161,7 +161,8 @@ export function SettingsView({ email }: { email: string | null }) {
           </div>
         ) : (
           <p className="text-xs text-zinc-500">
-            Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to turn on accounts and sync.
+            This copy runs without an account, so nothing leaves this device. Sync is set up when the app is built
+            (see docs/SETUP.md).
           </p>
         )}
       </section>

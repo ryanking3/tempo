@@ -197,3 +197,63 @@ test('the voice button is hidden when the browser has no speech recognition', as
   await expect(page.getByLabel('Quick capture')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Voice input' })).toHaveCount(0)
 })
+
+test('completing a task can be undone from the toast', async ({ page }) => {
+  await capture(page, 'Pay rent')
+  await page.getByRole('checkbox', { name: 'Complete Pay rent' }).click()
+  await expect(page.getByText('Done · 1')).toBeVisible()
+  const toast = page.getByTestId('toast')
+  await expect(toast).toContainText('Completed “Pay rent”')
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(toast).toHaveCount(0)
+  await expect(page.getByText('Planned · 1')).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Complete Pay rent' })).toBeVisible()
+})
+
+test('deleting a task can be undone', async ({ page }) => {
+  await capture(page, 'Draft report at 11:00 1h')
+  await page.getByTestId('task-row').getByText('Draft report').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByTestId('task-row')).toHaveCount(0)
+  await expect(page.getByTestId('block')).toHaveCount(0)
+  await page.getByTestId('toast').getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByTestId('task-row')).toContainText('Draft report')
+  await expect(page.getByTestId('block')).toContainText('11:00–12:00')
+})
+
+test('a first-run example fills the capture box, and hints add tokens', async ({ page }) => {
+  await page.getByTestId('empty-day').getByRole('button', { name: 'Gym at 18:00 1h #personal' }).click()
+  const input = page.getByLabel('Quick capture')
+  await expect(input).toHaveValue('Gym at 18:00 1h #personal')
+  await expect(input).toBeFocused()
+
+  // While typing, hints take the place of the area filter.
+  await expect(page.getByLabel('Area filter')).toHaveCount(0)
+  await page.getByTestId('capture-hints').getByRole('button', { name: 'p1' }).click()
+  await expect(input).toHaveValue('Gym at 18:00 1h #personal p1 ')
+  await expect(input).toBeFocused()
+  await input.press('Enter')
+
+  await expect(page.getByLabel('Area filter')).toBeVisible()
+  const row = page.getByTestId('task-row')
+  await expect(row).toContainText('!!!')
+  await expect(row).toContainText('18:00')
+  await expect(page.getByTestId('day-summary')).toHaveText('0 of 1 done · 1h left')
+})
+
+test('a task can be completed from its block on the timeline', async ({ page }) => {
+  await capture(page, 'Deep work at 10:00 1h')
+  await page.getByTestId('block').getByRole('checkbox', { name: 'Complete Deep work' }).click()
+  await expect(page.getByText('Done · 1')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('arrow keys move between days and T returns to today', async ({ page }) => {
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('heading', { name: 'Tomorrow' })).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByRole('heading', { name: 'Yesterday' })).toBeVisible()
+  await page.keyboard.press('t')
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+})

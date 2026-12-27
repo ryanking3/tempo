@@ -3,6 +3,7 @@ import { addDays } from '../lib/dates'
 import { checkedDates, streak, weekStart } from '../lib/habits'
 import { addHabit, addRoutine, deleteHabit, deleteRoutine, live, toggleCheck, useStore } from '../lib/store'
 import type { Habit, Routine } from '../lib/types'
+import { Icon } from '../components/Icon'
 import { useToday } from '../lib/ui'
 
 const WEEKS = 12
@@ -66,13 +67,24 @@ function HabitCard({ habit }: { habit: Habit }) {
   const s = streak(habit, dates, today)
   return (
     <div className="card space-y-3 p-3" data-testid="habit-card">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-2">
         <input
-          className="input min-w-32 flex-1 py-1 font-medium"
+          className="input min-w-0 flex-1 py-1 font-medium"
           value={habit.name}
           onChange={(e) => patch('habits', habit.id, { name: e.target.value })}
           aria-label="Habit name"
         />
+        <button
+          className="btn btn-ghost px-2"
+          aria-label={`Delete ${habit.name}`}
+          onClick={() => {
+            if (confirm(`Delete "${habit.name}" and its history?`)) deleteHabit(habit.id)
+          }}
+        >
+          <Icon name="x" size={14} />
+        </button>
+      </div>
+      <div className="flex items-center gap-2">
         <select
           className="input w-auto py-1"
           value={habit.target_per_week}
@@ -86,19 +98,11 @@ function HabitCard({ habit }: { habit: Habit }) {
             </option>
           ))}
         </select>
-        <span className="chip" data-testid="streak">
-          🔥 {s.count}
+        <span className="chip py-1" data-testid="streak" title="Current streak">
+          <Icon name="flame" size={12} className="text-orange-500" />
+          {s.count}
           {s.unit}
         </span>
-        <button
-          className="btn btn-ghost px-2"
-          aria-label={`Delete ${habit.name}`}
-          onClick={() => {
-            if (confirm(`Delete "${habit.name}" and its history?`)) deleteHabit(habit.id)
-          }}
-        >
-          ✕
-        </button>
       </div>
       <div className="overflow-x-auto">
         <Heatmap habit={habit} dates={dates} />
@@ -137,7 +141,7 @@ function RoutineCard({ routine, items }: { routine: Routine; items: Habit[] }) {
               aria-label="Routine item"
             />
             <button className="btn btn-ghost px-2" onClick={() => deleteHabit(h.id)} aria-label={`Delete ${h.name}`}>
-              ✕
+              <Icon name="x" size={14} />
             </button>
           </div>
         ))}
@@ -157,7 +161,7 @@ export function HabitsView() {
   return (
     <div className="max-w-2xl">
       <h1 className="text-xl font-semibold">Habits & routines</h1>
-      <p className="text-xs text-zinc-500">Both show at the top of each day. Tick them off there.</p>
+      <p className="text-xs text-zinc-500">Both show on each day, under your tasks. Tick them off there.</p>
 
       <div className="section-title">Habits</div>
       <div className="space-y-2">

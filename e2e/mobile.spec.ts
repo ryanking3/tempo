@@ -23,3 +23,30 @@ test('the phone timeline opens scrolled to the current time', async ({ page }) =
     .poll(() => page.getByTestId('timeline').evaluate((el) => el.scrollTop))
     .toBeGreaterThan(500)
 })
+
+test('on a phone, tasks without a time can be added from the timeline tab, and nothing overflows', async ({ page }) => {
+  await page.goto('/')
+  const input = page.getByLabel('Quick capture')
+  for (const t of ['Review pull requests 45m', 'A task with quite a long title to check for overflow']) {
+    await input.fill(t)
+    await input.press('Enter')
+  }
+  await page.getByRole('tab', { name: 'timeline' }).click()
+  const strip = page.getByLabel('Not on the timeline')
+  await strip.getByRole('button', { name: 'Review pull requests' }).click()
+  await expect(page.getByTestId('block')).toContainText('Review pull requests')
+  await expect(strip.getByRole('button')).toHaveCount(1)
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBe(0)
+  const box = (await page.getByTestId('timeline').boundingBox())!
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+})
+
+test('each screen opens at the top', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('heading', { name: 'Install' }).scrollIntoViewIfNeeded()
+  await page.getByRole('button', { name: 'Habits' }).click()
+  await expect(page.getByRole('heading', { name: 'Habits & routines' })).toBeInViewport()
+})
