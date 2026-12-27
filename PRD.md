@@ -76,7 +76,7 @@ is wanted.
 - **Tasks**: CRUD, subtasks, due date, scheduled date, priority, recurring tasks.
 - **Areas and projects**: create, colour, archive.
 - **Upcoming view**: next 7 days.
-- **Accounts and sync**: email magic-link sign-in, per-user data isolation, live
+- **Accounts and sync**: email and password sign-in, per-user data isolation, live
   sync across devices.
 - **Installable on Mac and iPhone** (PWA).
 
@@ -121,7 +121,7 @@ Alternatives rejected:
 ## 9. Proposed stack
 
 - **Frontend:** React + TypeScript + Vite, Tailwind, TanStack Query, dnd-kit.
-- **Backend:** Supabase — Postgres, Auth (magic link), Realtime, Row Level Security.
+- **Backend:** Supabase — Postgres, Auth (email + password), Realtime, Row Level Security.
 - **Hosting:** Vercel or Cloudflare Pages (free tier).
 - **Push:** Web Push via a Supabase Edge Function + scheduled job.
 - **Tests:** Vitest for logic, Playwright for core flows.

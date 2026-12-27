@@ -14,14 +14,12 @@ each as you go.
    - **By hand:** SQL Editor, run `supabase/migrations/0001_init.sql`, then
      `0002_habits_focus_push.sql`.
 3. Authentication → Sign In / Providers: turn **off** "Allow new users to sign
-   up". Add each person under Authentication → Users → Add user. That list is
-   the allowlist; the app only signs in existing users.
-4. Authentication → Emails → Magic Link: put the code in the template, for
-   example `Your Tempo code: {{ .Token }}`. The installed iPhone app signs in
-   by code, because an emailed link opens in Safari rather than in the app.
-5. Authentication → URL Configuration: set Site URL to the hosted address
-   (add `http://localhost:5173` under Redirect URLs for development).
-6. Copy `.env.example` to `.env.local` and fill in the project URL and anon
+   up". Accounts are made by you, not from the app.
+4. Authentication → Users → Add user → **Create new user**: enter the email
+   and a password and tick "Auto Confirm User". Do this once per person. The
+   app signs in with that email and password, so no mail server (SMTP) is
+   needed. To change a password later, open the user in the same list.
+5. Copy `.env.example` to `.env.local` and fill in the project URL and anon
    key (Project Settings → API). Restart `npm run dev`.
 
 Check: sign in, add a task, see the row in the `tasks` table; open a second

@@ -17,8 +17,8 @@ It runs in two modes, chosen by environment variables at build time:
 
 - **Local-only** (no `VITE_SUPABASE_*`): no sign-in, data in `localStorage`. This
   is what `npm run dev` and all tests use.
-- **Synced** (`VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` set): email-code
-  sign-in, offline-first sync through Supabase.
+- **Synced** (`VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` set): email and
+  password sign-in (accounts are created in the Supabase dashboard), offline-first sync through Supabase.
 
 ## Working here
 
