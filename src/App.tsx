@@ -97,6 +97,8 @@ function Shell({ email }: { email: string | null }) {
   const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, draft } = useUi()
   useReminders()
   const status = useStore((s) => s.syncStatus)
+  // A readable column: wide for the two-pane day, narrower for single lists.
+  const width = view === 'today' ? 'max-w-6xl' : 'max-w-3xl'
   const allTasks = useTasks({ ignoreFilter: true })
   const inboxCount = useMemo(() => allTasks.filter((t) => !t.done && !t.area_id).length, [allTasks])
 
@@ -161,7 +163,7 @@ function Shell({ email }: { email: string | null }) {
           className="space-y-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800"
           style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
         >
-          <div className="flex items-start gap-2">
+          <div className={`mx-auto flex items-start gap-2 ${width}`}>
             <QuickCapture />
             <button
               className={`btn h-[42px] w-[42px] shrink-0 px-0 md:hidden ${view === 'settings' ? 'btn-primary' : ''}`}
@@ -174,22 +176,26 @@ function Shell({ email }: { email: string | null }) {
           </div>
           {/* While a task is being typed the filter row gives way to capture hints,
               so neither appearing shifts the page under the pointer. */}
-          {draft.trim() ? (
-            <CaptureHints />
-          ) : (
-            view !== 'settings' && view !== 'inbox' && view !== 'habits' && <AreaFilter />
-          )}
+          <div className={`mx-auto ${width}`}>
+            {draft.trim() ? (
+              <CaptureHints />
+            ) : (
+              view !== 'settings' && view !== 'inbox' && view !== 'habits' && <AreaFilter />
+            )}
+          </div>
         </header>
 
         <div className="relative flex min-h-0 flex-1 flex-col">
         {/* Keyed by view so each screen opens at its top, not at the last one's scroll position. */}
         <main key={view} className={`min-h-0 flex-1 p-4 ${view === 'today' ? '' : 'overflow-y-auto'}`}>
+          <div className={`mx-auto ${width} ${view === 'today' ? 'h-full' : ''}`}>
           {view === 'today' && <TodayView />}
           {view === 'inbox' && <InboxView />}
           {view === 'upcoming' && <UpcomingView />}
           {view === 'habits' && <HabitsView />}
           {view === 'areas' && <AreasView />}
           {view === 'settings' && <SettingsView email={email} />}
+          </div>
         </main>
         <Toast />
         </div>

@@ -22,10 +22,13 @@ body {
   overscroll-behavior: none;
 }
 
-/* One visible focus style for keyboard users, on every control. */
-:focus-visible {
-  outline: 2px solid #6366f1;
-  outline-offset: 2px;
+/* One visible focus style for keyboard users, on every control. In the base
+   layer so a component that draws its own focus state can switch it off. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -50,6 +53,10 @@ body {
   }
   .input {
     @apply w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus-visible:outline-none md:text-sm dark:border-zinc-700 dark:bg-zinc-900;
+  }
+  /* Editable text that reads as text until hovered or focused. */
+  .input-quiet {
+    @apply w-full rounded-md bg-transparent px-2 py-1 text-base outline-none hover:bg-zinc-100 focus:bg-zinc-100 focus-visible:outline-none md:text-sm dark:hover:bg-zinc-800 dark:focus:bg-zinc-800;
   }
   .card {
     @apply rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900;

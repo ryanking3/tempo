@@ -1,30 +1,10 @@
 import { useMemo, useState } from 'react'
+import { Icon } from '../components/Icon'
+import { InlineAdd } from '../components/InlineAdd'
 import { TaskRow } from '../components/TaskRow'
 import { addArea, addProject, addTask, deleteArea, deleteProject, live, useStore } from '../lib/store'
 import { AREA_COLORS, type Area } from '../lib/types'
 import { useAreas, useTasks } from '../lib/ui'
-
-function InlineAdd({ placeholder, onAdd }: { placeholder: string; onAdd: (value: string) => void }) {
-  const [value, setValue] = useState('')
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (!value.trim()) return
-        onAdd(value.trim())
-        setValue('')
-      }}
-    >
-      <input
-        className="input py-1.5"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-      />
-    </form>
-  )
-}
 
 function AreaSection({ area }: { area: Area }) {
   const tasks = useTasks({ ignoreFilter: true })
@@ -58,8 +38,12 @@ function AreaSection({ area }: { area: Area }) {
           <h2 className="font-semibold">{area.name}</h2>
         )}
         <span className="text-xs text-zinc-500">{open.length} open</span>
-        <button className="btn btn-ghost ml-auto px-2 py-1 text-xs" onClick={() => setEditing(!editing)}>
-          {editing ? 'Done' : 'Edit'}
+        <button
+          className="btn btn-ghost ml-auto px-2 py-1 text-xs text-zinc-500"
+          onClick={() => setEditing(!editing)}
+          aria-label={editing ? `Finish editing ${area.name}` : `Edit ${area.name}`}
+        >
+          {editing ? 'Done' : <Icon name="pencil" size={14} />}
         </button>
       </div>
 
@@ -89,7 +73,7 @@ function AreaSection({ area }: { area: Area }) {
         {loose.map((t) => (
           <TaskRow key={t.id} task={t} hideArea />
         ))}
-        <div className="p-2">
+        <div className={loose.length ? 'border-t border-zinc-100 dark:border-zinc-800' : ''}>
           <InlineAdd placeholder={`Add to ${area.name}…`} onAdd={(title) => addTask({ title, area_id: area.id })} />
         </div>
       </div>
@@ -115,7 +99,7 @@ function AreaSection({ area }: { area: Area }) {
               .map((t) => (
                 <TaskRow key={t.id} task={t} hideArea />
               ))}
-            <div className="p-2">
+            <div>
               <InlineAdd
                 placeholder={`Add to ${p.name}…`}
                 onAdd={(title) => addTask({ title, area_id: area.id, project_id: p.id })}
@@ -125,7 +109,7 @@ function AreaSection({ area }: { area: Area }) {
         </div>
       ))}
 
-      <div className="mt-2 ml-4 max-w-64">
+      <div className="mt-1 ml-4">
         <InlineAdd placeholder="New project…" onAdd={(name) => addProject(area.id, name)} />
       </div>
     </section>
@@ -143,7 +127,7 @@ export function AreasView() {
       {shown.map((a) => (
         <AreaSection key={a.id} area={a} />
       ))}
-      <div className="mt-6 max-w-64">
+      <div className="mt-6 border-t border-zinc-200 pt-3 dark:border-zinc-800">
         <InlineAdd placeholder="New area…" onAdd={(name) => addArea(name)} />
       </div>
     </div>
