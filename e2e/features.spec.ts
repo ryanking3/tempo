@@ -7,7 +7,7 @@ const capture = async (page: Page, text: string) => {
   await expect(input).toHaveValue('')
 }
 
-const nav = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
+const nav = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first().click()
 
 const titles = (page: Page) => page.getByTestId('task-row').locator('button.text-left > div:first-child')
 

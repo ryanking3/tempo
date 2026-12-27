@@ -87,7 +87,7 @@ function AreaSection({ area }: { area: Area }) {
 
       <div className="card mt-2">
         {loose.map((t) => (
-          <TaskRow key={t.id} task={t} />
+          <TaskRow key={t.id} task={t} hideArea />
         ))}
         <div className="p-2">
           <InlineAdd placeholder={`Add to ${area.name}…`} onAdd={(title) => addTask({ title, area_id: area.id })} />
@@ -113,7 +113,7 @@ function AreaSection({ area }: { area: Area }) {
             {open
               .filter((t) => t.project_id === p.id)
               .map((t) => (
-                <TaskRow key={t.id} task={t} />
+                <TaskRow key={t.id} task={t} hideArea />
               ))}
             <div className="p-2">
               <InlineAdd
@@ -138,7 +138,7 @@ export function AreasView() {
   const shown = filter ? areas.filter((a) => a.id === filter) : areas
   return (
     <div>
-      <h1 className="text-lg font-semibold">Areas</h1>
+      <h1 className="text-xl font-semibold">Areas</h1>
       <p className="text-xs text-zinc-500">Everything open, by area and project.</p>
       {shown.map((a) => (
         <AreaSection key={a.id} area={a} />

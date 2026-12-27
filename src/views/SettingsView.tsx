@@ -139,7 +139,7 @@ export function SettingsView({ email }: { email: string | null }) {
 
   return (
     <div className="max-w-xl space-y-5">
-      <h1 className="text-lg font-semibold">Settings</h1>
+      <h1 className="text-xl font-semibold">Settings</h1>
 
       <section className="card space-y-2 p-4">
         <h2 className="text-sm font-semibold">Sync</h2>

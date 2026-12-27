@@ -12,15 +12,15 @@ export function InboxView() {
 
   return (
     <div>
-      <h1 className="text-lg font-semibold">Inbox</h1>
-      <p className="text-xs text-zinc-500">Tasks without an area. Pick one to file each task.</p>
+      <h1 className="text-xl font-semibold">Inbox</h1>
+      <p className="text-xs text-zinc-500">Captured, not yet filed. Tap an area to file a task.</p>
       {inbox.length ? (
         <div className="card mt-3">
           {inbox.map((t) => (
             <TaskRow
               key={t.id}
               task={t}
-              actions={areas.map((a) => (
+              below={areas.map((a) => (
                 <button
                   key={a.id}
                   className="btn px-2 py-1 text-xs"
@@ -28,14 +28,17 @@ export function InboxView() {
                   title={`Move to ${a.name}`}
                 >
                   <span className="h-2 w-2 rounded-full" style={{ background: a.color }} />
-                  <span className="hidden sm:inline">{a.name}</span>
+                  {a.name}
                 </button>
               ))}
             />
           ))}
         </div>
       ) : (
-        <div className="card mt-3 px-4 py-8 text-center text-sm text-zinc-500">Inbox zero.</div>
+        <div className="card mt-3 px-4 py-8 text-center text-sm text-zinc-500">
+          <p className="font-medium text-zinc-700 dark:text-zinc-200">Inbox zero.</p>
+          <p className="mt-1">Anything you capture without an area lands here.</p>
+        </div>
       )}
     </div>
   )

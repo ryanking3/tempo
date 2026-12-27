@@ -156,7 +156,7 @@ export function HabitsView() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-lg font-semibold">Habits & routines</h1>
+      <h1 className="text-xl font-semibold">Habits & routines</h1>
       <p className="text-xs text-zinc-500">Both show at the top of each day. Tick them off there.</p>
 
       <div className="section-title">Habits</div>

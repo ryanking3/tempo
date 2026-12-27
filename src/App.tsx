@@ -1,12 +1,14 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useMemo, useState } from 'react'
 import { FocusBar } from './components/FocusBar'
+import { Icon, type IconName } from './components/Icon'
 import { PlanDay } from './components/PlanDay'
-import { QuickCapture } from './components/QuickCapture'
+import { CaptureHints, QuickCapture } from './components/QuickCapture'
 import { ReviewDay } from './components/ReviewDay'
 import { SetPassword } from './components/SetPassword'
 import { SignIn } from './components/SignIn'
 import { TaskEditor } from './components/TaskEditor'
+import { Toast } from './components/Toast'
 import { seedIfEmpty, useStore } from './lib/store'
 import { arrivedToSetPassword, supabase } from './lib/supabase'
 import { startSync, stopSync } from './lib/sync'
@@ -19,14 +21,14 @@ import { SettingsView } from './views/SettingsView'
 import { TodayView } from './views/TodayView'
 import { UpcomingView } from './views/UpcomingView'
 
-const NAV: { view: View; label: string; icon: string }[] = [
-  { view: 'today', label: 'Today', icon: '☀' },
-  { view: 'inbox', label: 'Inbox', icon: '⬇' },
-  { view: 'upcoming', label: 'Upcoming', icon: '▦' },
-  { view: 'habits', label: 'Habits', icon: '✓' },
-  { view: 'areas', label: 'Areas', icon: '◫' },
-  { view: 'settings', label: 'Settings', icon: '⚙' },
+const NAV: { view: View; label: string; icon: IconName }[] = [
+  { view: 'today', label: 'Today', icon: 'sun' },
+  { view: 'inbox', label: 'Inbox', icon: 'inbox' },
+  { view: 'upcoming', label: 'Upcoming', icon: 'calendar' },
+  { view: 'habits', label: 'Habits', icon: 'habits' },
+  { view: 'areas', label: 'Areas', icon: 'layers' },
 ]
+const SETTINGS = { view: 'settings', label: 'Settings', icon: 'settings' } as const
 
 const SYNC_DOT = {
   local: 'bg-zinc-400',
@@ -72,7 +74,11 @@ function AreaFilter() {
     <button
       key={id ?? 'all'}
       aria-pressed={filter === id}
-      className={`btn shrink-0 rounded-full px-3 py-1 text-xs ${filter === id ? 'btn-primary' : ''}`}
+      className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+        filter === id
+          ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
+          : 'border-zinc-200 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800'
+      }`}
       onClick={() => setSettings({ areaFilter: id })}
     >
       {color && <span className="h-2 w-2 rounded-full" style={{ background: color }} />}
@@ -88,32 +94,51 @@ function AreaFilter() {
 }
 
 function Shell({ email }: { email: string | null }) {
-  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing } = useUi()
+  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, draft } = useUi()
   useReminders()
   const status = useStore((s) => s.syncStatus)
   const allTasks = useTasks({ ignoreFilter: true })
   const inboxCount = useMemo(() => allTasks.filter((t) => !t.done && !t.area_id).length, [allTasks])
 
-  const navButton = (n: (typeof NAV)[number], mobile: boolean) => (
+  const badge = (n: (typeof NAV)[number] | typeof SETTINGS, className: string) =>
+    n.view === 'inbox' && inboxCount > 0 ? (
+      <span
+        className={`rounded-full bg-indigo-600 px-1.5 text-[10px] leading-4 font-semibold text-white ${className}`}
+        data-testid="inbox-count"
+      >
+        {inboxCount}
+      </span>
+    ) : null
+
+  const sideButton = (n: (typeof NAV)[number] | typeof SETTINGS) => (
     <button
       key={n.view}
       aria-current={view === n.view ? 'page' : undefined}
       onClick={() => setView(n.view)}
-      className={
-        mobile
-          ? `flex flex-1 cursor-pointer flex-col items-center gap-0.5 py-2 text-[10px] ${view === n.view ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-500'}`
-          : `flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ${view === n.view ? 'bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}`
-      }
+      className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${
+        view === n.view
+          ? 'bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
+          : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800'
+      }`}
     >
-      <span aria-hidden className={mobile ? 'text-lg leading-none' : 'w-5 text-center'}>
-        {n.icon}
-      </span>
+      <Icon name={n.icon} />
       <span>{n.label}</span>
-      {n.view === 'inbox' && inboxCount > 0 && (
-        <span className={`chip ${mobile ? 'absolute -mt-1 ml-8' : 'ml-auto'}`} data-testid="inbox-count">
-          {inboxCount}
-        </span>
-      )}
+      {badge(n, 'ml-auto')}
+    </button>
+  )
+
+  const tabButton = (n: (typeof NAV)[number]) => (
+    <button
+      key={n.view}
+      aria-current={view === n.view ? 'page' : undefined}
+      onClick={() => setView(n.view)}
+      className={`relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 pt-2 pb-1.5 text-[10px] font-medium ${
+        view === n.view ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-500'
+      }`}
+    >
+      <Icon name={n.icon} size={22} />
+      <span>{n.label}</span>
+      {badge(n, 'absolute top-1 left-1/2 ml-1.5')}
     </button>
   )
 
@@ -121,10 +146,14 @@ function Shell({ email }: { email: string | null }) {
     <div className="flex h-full">
       <aside className="hidden w-52 shrink-0 flex-col border-r border-zinc-200 p-3 md:flex dark:border-zinc-800">
         <div className="mb-4 flex items-center gap-2 px-3 pt-2">
-          <span className="text-lg font-semibold">Tempo</span>
+          <span className="text-lg font-semibold tracking-tight">Tempo</span>
           <span className={`ml-auto h-2 w-2 rounded-full ${SYNC_DOT[status]}`} title={`Sync: ${status}`} />
         </div>
-        <nav className="space-y-0.5">{NAV.map((n) => navButton(n, false))}</nav>
+        <nav className="flex flex-1 flex-col gap-0.5">
+          {NAV.map(sideButton)}
+          <span className="flex-1" />
+          {sideButton(SETTINGS)}
+        </nav>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -132,10 +161,27 @@ function Shell({ email }: { email: string | null }) {
           className="space-y-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800"
           style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
         >
-          <QuickCapture />
-          {view !== 'settings' && view !== 'inbox' && view !== 'habits' && <AreaFilter />}
+          <div className="flex items-start gap-2">
+            <QuickCapture />
+            <button
+              className={`btn h-[42px] w-[42px] shrink-0 px-0 md:hidden ${view === 'settings' ? 'btn-primary' : ''}`}
+              onClick={() => setView('settings')}
+              aria-label="Settings"
+              aria-current={view === 'settings' ? 'page' : undefined}
+            >
+              <Icon name="settings" />
+            </button>
+          </div>
+          {/* While a task is being typed the filter row gives way to capture hints,
+              so neither appearing shifts the page under the pointer. */}
+          {draft.trim() ? (
+            <CaptureHints />
+          ) : (
+            view !== 'settings' && view !== 'inbox' && view !== 'habits' && <AreaFilter />
+          )}
         </header>
 
+        <div className="relative flex min-h-0 flex-1 flex-col">
         <main className={`min-h-0 flex-1 p-4 ${view === 'today' ? '' : 'overflow-y-auto'}`}>
           {view === 'today' && <TodayView />}
           {view === 'inbox' && <InboxView />}
@@ -144,6 +190,8 @@ function Shell({ email }: { email: string | null }) {
           {view === 'areas' && <AreasView />}
           {view === 'settings' && <SettingsView email={email} />}
         </main>
+        <Toast />
+        </div>
 
         <FocusBar />
 
@@ -151,7 +199,7 @@ function Shell({ email }: { email: string | null }) {
           className="flex border-t border-zinc-200 bg-white md:hidden dark:border-zinc-800 dark:bg-zinc-900"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
-          {NAV.map((n) => navButton(n, true))}
+          {NAV.map(tabButton)}
         </nav>
       </div>
 

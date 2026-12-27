@@ -4,10 +4,12 @@ import { parseCapture } from '../lib/parse'
 import { createRecognition, normalizeSpeech, speechSupported, type Recognition } from '../lib/speech'
 import { capture, useStore } from '../lib/store'
 import { useAreas, useToday, useUi } from '../lib/ui'
+import { Icon } from './Icon'
 
 /** Single-line capture. Typing shows what the parser understood before saving. */
 export function QuickCapture() {
-  const [text, setText] = useState('')
+  const text = useUi((s) => s.draft)
+  const setText = useUi((s) => s.setDraft)
   const ref = useRef<HTMLInputElement>(null)
   const recognition = useRef<Recognition | null>(null)
   const [listening, setListening] = useState(false)
@@ -77,36 +79,44 @@ export function QuickCapture() {
     if (capture(parsed, fallback)) setText('')
   }
 
+  const voice = speechSupported()
+
   return (
     <form
+      className="min-w-0 flex-1"
       onSubmit={(e) => {
         e.preventDefault()
         submit()
       }}
     >
-      <div className="flex gap-2">
-      <input
-        ref={ref}
-        className="input py-2.5"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Add a task…  e.g. Call dentist tomorrow at 3pm 30m #personal"
-        aria-label="Quick capture"
-        enterKeyHint="done"
-        autoCapitalize="sentences"
-      />
-      {speechSupported() && (
-        <button
-          type="button"
-          className={`btn shrink-0 px-3 ${listening ? 'btn-danger animate-pulse' : ''}`}
-          onClick={toggleVoice}
-          aria-pressed={listening}
-          aria-label={listening ? 'Stop voice input' : 'Voice input'}
-          title="Voice input"
-        >
-          {listening ? '■' : '🎙'}
-        </button>
-      )}
+      <div className="relative">
+        <Icon name="plus" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400" />
+        <input
+          ref={ref}
+          className={`input py-2.5 pl-10 ${voice ? 'pr-11' : ''}`}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Add a task…"
+          aria-label="Quick capture"
+          enterKeyHint="done"
+          autoCapitalize="sentences"
+        />
+        {voice && (
+          <button
+            type="button"
+            className={`absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md ${
+              listening
+                ? 'animate-pulse bg-red-500 text-white'
+                : 'text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+            }`}
+            onClick={toggleVoice}
+            aria-pressed={listening}
+            aria-label={listening ? 'Stop voice input' : 'Voice input'}
+            title="Voice input"
+          >
+            <Icon name={listening ? 'stop' : 'mic'} />
+          </button>
+        )}
       </div>
       {voiceError && <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{voiceError}</p>}
       {text.trim() && (
@@ -127,5 +137,33 @@ export function QuickCapture() {
         </div>
       )}
     </form>
+  )
+}
+
+/**
+ * Tokens the parser understands, offered as taps so the syntax need not be
+ * memorised. Shown while a task is being typed.
+ */
+export function CaptureHints() {
+  const text = useUi((s) => s.draft)
+  const setText = useUi((s) => s.setDraft)
+  const areas = useAreas()
+  const hints = ['today', 'tomorrow', 'at 3pm', '30m', ...areas.map((a) => `#${a.name.toLowerCase()}`), 'p1', 'due fri', 'daily']
+  return (
+    <div className="flex items-center gap-1 overflow-x-auto text-xs" data-testid="capture-hints" aria-label="Add to the task">
+      <span className="shrink-0 text-zinc-400">Add</span>
+      {hints.map((token) => (
+        <button
+          key={token}
+          type="button"
+          className="shrink-0 cursor-pointer rounded-full border border-dashed border-zinc-300 px-2.5 py-0.5 text-zinc-500 hover:border-indigo-400 hover:text-indigo-600 dark:border-zinc-700"
+          // Keep the keyboard open: do not let the tap move focus off the input.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setText(`${text.trimEnd()} ${token} `)}
+        >
+          {token}
+        </button>
+      ))}
+    </div>
   )
 }

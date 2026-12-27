@@ -51,3 +51,7 @@ export const formatLongDay = (iso: string): string =>
     day: 'numeric',
     month: 'long',
   })
+
+/** e.g. "Mon 28 Dec" — compact enough for a phone header. */
+export const formatShortDate = (iso: string): string =>
+  parseISODate(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })

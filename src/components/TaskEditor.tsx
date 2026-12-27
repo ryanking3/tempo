@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
-import { formatDuration } from '../lib/dates'
+import { addDays, formatDuration } from '../lib/dates'
 import { useFocus } from '../lib/focus'
 import { addTask, blockTask, deleteTask, live, toggleTask, useStore } from '../lib/store'
 import type { Recurrence, Task } from '../lib/types'
 import { jiraHref, parseJiraInput, useAreas, useToday } from '../lib/ui'
+import { undoable } from '../lib/undo'
+import { AutoTextarea } from './AutoTextarea'
+import { Icon } from './Icon'
 import { Modal } from './Modal'
 
 export function TaskEditor({ id, onClose }: { id: string; onClose: () => void }) {
@@ -34,6 +37,13 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
   const set = (changes: Partial<Task>) => patch('tasks', id, changes)
   const href = jiraHref(task, jiraBase)
 
+  const WHEN: [string, string | null][] = [
+    ['Today', today],
+    ['Tomorrow', addDays(today, 1)],
+    ['Next week', addDays(today, 7)],
+    ['Someday', null],
+  ]
+
   return (
     <Modal
       title="Task"
@@ -41,13 +51,15 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
       footer={
         <>
           <button
-            className="btn btn-danger"
+            className="btn btn-danger px-2.5"
+            aria-label="Delete"
+            title="Delete task"
             onClick={() => {
-              deleteTask(id)
+              undoable(`Deleted “${task.title}”`, () => deleteTask(id))
               onClose()
             }}
           >
-            Delete
+            <Icon name="trash" size={16} />
           </button>
           <span className="flex-1" />
           <button
@@ -58,6 +70,7 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
               onClose()
             }}
           >
+            <Icon name="target" size={15} />
             Focus
           </button>
           <button
@@ -67,6 +80,7 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
               onClose()
             }}
           >
+            <Icon name="clock" size={15} />
             Block time
           </button>
           <button className="btn btn-primary" onClick={onClose}>
@@ -75,30 +89,54 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
         </>
       }
     >
-      <div className="space-y-3">
-        <div className="flex items-start gap-2">
+      <div className="space-y-4">
+        <div className="flex items-start gap-3">
           <input
             type="checkbox"
-            className="mt-2.5 h-4 w-4"
+            className="mt-1.5 h-5 w-5 shrink-0 accent-indigo-600"
             checked={task.done}
             onChange={() => toggleTask(id)}
             aria-label="Completed"
           />
-          <input
-            className="input font-medium"
+          <AutoTextarea
+            className="w-full resize-none overflow-hidden bg-transparent text-lg leading-snug font-semibold outline-none placeholder:text-zinc-400"
             value={task.title}
-            onChange={(e) => set({ title: e.target.value })}
+            onChange={(e) => set({ title: e.target.value.replace(/\n/g, ' ') })}
+            placeholder="Task title"
             aria-label="Title"
           />
         </div>
 
-        <textarea
-          className="input min-h-20"
+        <AutoTextarea
+          className="input min-h-16 resize-none overflow-hidden"
           value={task.notes}
           onChange={(e) => set({ notes: e.target.value })}
           placeholder="Notes"
           aria-label="Notes"
         />
+
+        <div>
+          <div className="label">When</div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {WHEN.map(([label, value]) => (
+              <button
+                key={label}
+                aria-pressed={task.scheduled_date === value}
+                className={`btn px-2.5 py-1 text-xs ${task.scheduled_date === value ? 'btn-primary' : ''}`}
+                onClick={() => set({ scheduled_date: value })}
+              >
+                {label}
+              </button>
+            ))}
+            <input
+              type="date"
+              className="input w-auto flex-1 py-1"
+              value={task.scheduled_date ?? ''}
+              onChange={(e) => set({ scheduled_date: e.target.value || null })}
+              aria-label="Do on"
+            />
+          </div>
+        </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -139,30 +177,6 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
             </select>
           </div>
           <div>
-            <label className="label" htmlFor="t-scheduled">
-              Do on
-            </label>
-            <input
-              id="t-scheduled"
-              type="date"
-              className="input"
-              value={task.scheduled_date ?? ''}
-              onChange={(e) => set({ scheduled_date: e.target.value || null })}
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="t-due">
-              Due
-            </label>
-            <input
-              id="t-due"
-              type="date"
-              className="input"
-              value={task.due_date ?? ''}
-              onChange={(e) => set({ due_date: e.target.value || null })}
-            />
-          </div>
-          <div>
             <label className="label" htmlFor="t-priority">
               Priority
             </label>
@@ -194,6 +208,18 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
             />
           </div>
           <div>
+            <label className="label" htmlFor="t-due">
+              Due
+            </label>
+            <input
+              id="t-due"
+              type="date"
+              className="input"
+              value={task.due_date ?? ''}
+              onChange={(e) => set({ due_date: e.target.value || null })}
+            />
+          </div>
+          <div>
             <label className="label" htmlFor="t-repeat">
               Repeat
             </label>
@@ -215,7 +241,7 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
               <option value="monthly">Monthly</option>
             </select>
           </div>
-          <div>
+          <div className="col-span-2">
             <label className="label" htmlFor="t-jira">
               Jira key or link
               {href && (
@@ -244,7 +270,7 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
             <div key={st.id} className="flex items-center gap-2 py-1">
               <input
                 type="checkbox"
-                className="h-4 w-4"
+                className="h-4 w-4 accent-indigo-600"
                 checked={st.done}
                 onChange={() => toggleTask(st.id)}
                 aria-label={`Complete ${st.title}`}
@@ -256,7 +282,7 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
                 aria-label="Subtask title"
               />
               <button className="btn btn-ghost px-2" onClick={() => deleteTask(st.id)} aria-label="Delete subtask">
-                ✕
+                <Icon name="x" size={14} />
               </button>
             </div>
           ))}

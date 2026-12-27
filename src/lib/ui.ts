@@ -13,6 +13,9 @@ interface UiState {
   editingTaskId: string | null
   planning: boolean
   reviewing: boolean
+  /** Text in the quick-capture box; shared so other parts of the UI can fill it. */
+  draft: string
+  setDraft: (d: string) => void
   setView: (v: View) => void
   setDate: (d: string | null) => void
   editTask: (id: string | null) => void
@@ -26,6 +29,8 @@ export const useUi = create<UiState>()((set) => ({
   editingTaskId: null,
   planning: false,
   reviewing: false,
+  draft: '',
+  setDraft: (draft) => set({ draft }),
   setView: (view) => set({ view }),
   setDate: (date) => set({ date }),
   editTask: (editingTaskId) => set({ editingTaskId }),

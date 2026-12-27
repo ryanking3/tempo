@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
-import { formatDay, formatDuration } from '../lib/dates'
+import { formatDay, formatDuration, formatTime } from '../lib/dates'
 import { toggleTask, useStore } from '../lib/store'
 import type { Task } from '../lib/types'
 import { jiraHref, useToday, useUi } from '../lib/ui'
+import { undoable } from '../lib/undo'
+import { Icon } from './Icon'
 
 export const TASK_DRAG_TYPE = 'text/tempo-task'
 
@@ -12,12 +14,18 @@ interface Props {
   task: Task
   /** Hide the scheduled-day chip when the list is already for that day. */
   hideDate?: string
+  /** Start of the task's time block (minutes from midnight), shown as a chip. */
+  startMin?: number
   actions?: ReactNode
+  /** Extra controls on their own line under the task (used where they need room, e.g. filing in the Inbox). */
+  below?: ReactNode
+  /** Hide the area chip where the list is already grouped by area. */
+  hideArea?: boolean
   /** Makes the row a drop target for manual ordering: called with the dragged task's id. */
   onReorder?: (draggedId: string, after: boolean) => void
 }
 
-export function TaskRow({ task, hideDate, actions, onReorder }: Props) {
+export function TaskRow({ task, hideDate, startMin, actions, below, hideArea, onReorder }: Props) {
   const [dropSide, setDropSide] = useState<'before' | 'after' | null>(null)
   const area = useStore((s) => (task.area_id ? s.data.areas[task.area_id] : undefined))
   const project = useStore((s) => (task.project_id ? s.data.projects[task.project_id] : undefined))
@@ -29,7 +37,7 @@ export function TaskRow({ task, hideDate, actions, onReorder }: Props) {
 
   return (
     <div
-      className={`group flex items-start gap-3 border-b border-zinc-100 px-3 py-2.5 last:border-b-0 dark:border-zinc-800 ${
+      className={`group flex items-start gap-2 border-b border-zinc-100 px-3 py-2.5 last:border-b-0 dark:border-zinc-800 ${
         dropSide === 'before' ? 'shadow-[inset_0_2px_0_0_#6366f1]' : dropSide === 'after' ? 'shadow-[inset_0_-2px_0_0_#6366f1]' : ''
       }`}
       onDragOver={(e) => {
@@ -54,22 +62,30 @@ export function TaskRow({ task, hideDate, actions, onReorder }: Props) {
       }}
       data-testid="task-row"
     >
+      {/* The padding makes the tap target 40px while the circle stays 20px. */}
       <button
         role="checkbox"
         aria-checked={task.done}
         aria-label={task.done ? `Reopen ${task.title}` : `Complete ${task.title}`}
-        onClick={() => toggleTask(task.id)}
-        className={`mt-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 text-[11px] leading-none ${
-          task.done
-            ? 'border-indigo-500 bg-indigo-500 text-white'
-            : 'border-zinc-300 hover:border-indigo-500 dark:border-zinc-600'
-        }`}
-        style={!task.done && area ? { borderColor: area.color } : undefined}
+        onClick={() =>
+          task.done ? toggleTask(task.id) : undoable(`Completed “${task.title}”`, () => toggleTask(task.id))
+        }
+        className="group/check -m-2.5 shrink-0 cursor-pointer p-2.5"
       >
-        {task.done ? '✓' : ''}
+        <span
+          className={`mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors ${
+            task.done
+              ? 'border-indigo-500 bg-indigo-500 text-white'
+              : 'border-zinc-300 text-transparent group-hover/check:text-zinc-400 dark:border-zinc-600'
+          }`}
+          style={!task.done && area ? { borderColor: area.color } : undefined}
+        >
+          <Icon name="check" size={12} />
+        </span>
       </button>
 
-      <button className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => editTask(task.id)}>
+      <div className="min-w-0 flex-1">
+      <button className="block w-full cursor-pointer text-left" onClick={() => editTask(task.id)}>
         <div className={`text-sm break-words ${task.done ? 'text-zinc-400 line-through' : ''}`}>
           {task.priority > 0 && (
             <span className={`mr-1 font-bold ${PRIORITY_COLOR[task.priority]}`} title="Priority">
@@ -79,7 +95,13 @@ export function TaskRow({ task, hideDate, actions, onReorder }: Props) {
           {task.title}
         </div>
         <div className="mt-1 flex flex-wrap gap-1 empty:hidden">
-          {area && (
+          {startMin !== undefined && (
+            <span className="chip bg-indigo-50 text-indigo-700 tabular-nums dark:bg-indigo-950 dark:text-indigo-300" title="On the timeline">
+              <Icon name="clock" size={11} />
+              {formatTime(startMin)}
+            </span>
+          )}
+          {area && !hideArea && (
             <span className="chip">
               <span className="h-2 w-2 rounded-full" style={{ background: area.color }} />
               {area.name}
@@ -113,6 +135,8 @@ export function TaskRow({ task, hideDate, actions, onReorder }: Props) {
             ))}
         </div>
       </button>
+      {below && <div className="mt-2 flex flex-wrap gap-1.5">{below}</div>}
+      </div>
 
       {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
     </div>
