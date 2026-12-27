@@ -4,10 +4,11 @@ import { FocusBar } from './components/FocusBar'
 import { PlanDay } from './components/PlanDay'
 import { QuickCapture } from './components/QuickCapture'
 import { ReviewDay } from './components/ReviewDay'
+import { SetPassword } from './components/SetPassword'
 import { SignIn } from './components/SignIn'
 import { TaskEditor } from './components/TaskEditor'
 import { seedIfEmpty, useStore } from './lib/store'
-import { supabase } from './lib/supabase'
+import { arrivedToSetPassword, supabase } from './lib/supabase'
 import { startSync, stopSync } from './lib/sync'
 import { useAreas, useTasks, useUi, type View } from './lib/ui'
 import { useReminders } from './lib/useReminders'
@@ -35,16 +36,23 @@ const SYNC_DOT = {
   error: 'bg-red-500',
 }
 
-/** Undefined while the stored session is being read; null when signed out. */
-function useSession(): Session | null | undefined {
+/**
+ * `session` is undefined while the stored session is being read and null when
+ * signed out. `settingPassword` is true after arriving from a reset or invite email.
+ */
+function useSession() {
   const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null)
+  const [settingPassword, setSettingPassword] = useState(arrivedToSetPassword)
   useEffect(() => {
     if (!supabase) {
       seedIfEmpty()
       return
     }
     void supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') setSettingPassword(true)
+      setSession(s)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
@@ -53,7 +61,7 @@ function useSession(): Session | null | undefined {
     if (userId) void startSync(userId)
     else if (session === null) stopSync()
   }, [userId, session])
-  return session
+  return { session, settingPassword, setSettingPassword }
 }
 
 function AreaFilter() {
@@ -155,8 +163,11 @@ function Shell({ email }: { email: string | null }) {
 }
 
 export default function App() {
-  const session = useSession()
+  const { session, settingPassword, setSettingPassword } = useSession()
   if (session === undefined) return null
   if (supabase && !session) return <SignIn />
+  if (session && settingPassword) {
+    return <SetPassword email={session.user.email ?? null} onDone={() => setSettingPassword(false)} />
+  }
   return <Shell email={session?.user.email ?? null} />
 }

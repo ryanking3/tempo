@@ -46,7 +46,7 @@ Requires Node 24.
 
 | Command             | Does                                                    |
 | ------------------- | ------------------------------------------------------- |
-| `npm run dev`       | Dev server, local-only mode unless `.env.local` is set   |
+| `npm run dev`       | Dev server on port 5180, local-only unless `.env.local` is set |
 | `npm run typecheck` | `tsc -b`                                                |
 | `npm run lint`      | oxlint                                                  |
 | `npm test`          | Vitest unit tests (`src/**/__tests__/*.test.ts`)        |
