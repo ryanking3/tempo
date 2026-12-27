@@ -1,0 +1,91 @@
+import { useEffect, useMemo, useState } from 'react'
+import { create } from 'zustand'
+import { nowMinutes, todayISO } from './dates'
+import { live, useStore } from './store'
+import type { Area, Task } from './types'
+
+export type View = 'today' | 'inbox' | 'upcoming' | 'areas' | 'settings'
+
+interface UiState {
+  view: View
+  /** Day shown in the Today view. Null follows the current date. */
+  date: string | null
+  editingTaskId: string | null
+  planning: boolean
+  setView: (v: View) => void
+  setDate: (d: string | null) => void
+  editTask: (id: string | null) => void
+  setPlanning: (p: boolean) => void
+}
+
+export const useUi = create<UiState>()((set) => ({
+  view: 'today',
+  date: null,
+  editingTaskId: null,
+  planning: false,
+  setView: (view) => set({ view }),
+  setDate: (date) => set({ date }),
+  editTask: (editingTaskId) => set({ editingTaskId }),
+  setPlanning: (planning) => set({ planning }),
+}))
+
+/** Current local date, re-evaluated every minute so the app rolls over at midnight. */
+export function useToday(): string {
+  const [today, setToday] = useState(todayISO)
+  useEffect(() => {
+    const t = setInterval(() => setToday(todayISO()), 60_000)
+    return () => clearInterval(t)
+  }, [])
+  return today
+}
+
+export function useNowMinutes(): number {
+  const [now, setNow] = useState(nowMinutes)
+  useEffect(() => {
+    const t = setInterval(() => setNow(nowMinutes()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  return now
+}
+
+export function useAreas(): Area[] {
+  const areas = useStore((s) => s.data.areas)
+  return useMemo(
+    () =>
+      live(areas)
+        .filter((a) => !a.archived)
+        .sort((a, b) => a.sort - b.sort),
+    [areas],
+  )
+}
+
+/** Live top-level tasks (subtasks excluded), limited to the active area filter. */
+export function useTasks(opts: { ignoreFilter?: boolean } = {}): Task[] {
+  const tasks = useStore((s) => s.data.tasks)
+  const filter = useStore((s) => s.settings.areaFilter)
+  const active = opts.ignoreFilter ? null : filter
+  return useMemo(
+    () =>
+      live(tasks)
+        .filter((t) => !t.parent_id && (!active || t.area_id === active))
+        .sort((a, b) => b.priority - a.priority || a.sort - b.sort),
+    [tasks, active],
+  )
+}
+
+export function jiraHref(task: Pick<Task, 'jira_key' | 'jira_url'>, baseUrl: string): string | null {
+  if (task.jira_url) return task.jira_url
+  if (task.jira_key && baseUrl) return `${baseUrl.replace(/\/+$/, '')}/browse/${task.jira_key}`
+  return null
+}
+
+const JIRA_URL = /^https?:\/\/\S+\/browse\/([A-Z][A-Z0-9]{1,9}-\d+)/
+
+/** Accepts a ticket key or a browse URL. */
+export function parseJiraInput(value: string): Pick<Task, 'jira_key' | 'jira_url'> {
+  const v = value.trim()
+  if (!v) return { jira_key: null, jira_url: null }
+  const m = JIRA_URL.exec(v)
+  if (m) return { jira_key: m[1], jira_url: v }
+  return { jira_key: v.toUpperCase(), jira_url: null }
+}

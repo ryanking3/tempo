@@ -1,0 +1,53 @@
+const pad = (n: number) => String(n).padStart(2, '0')
+
+export const toISODate = (d: Date): string =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+export const parseISODate = (s: string): Date => {
+  const [y, m, d] = s.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+export const todayISO = (): string => toISODate(new Date())
+
+export const addDays = (iso: string, n: number): string => {
+  const d = parseISODate(iso)
+  d.setDate(d.getDate() + n)
+  return toISODate(d)
+}
+
+export const nowMinutes = (): number => {
+  const d = new Date()
+  return d.getHours() * 60 + d.getMinutes()
+}
+
+export const formatTime = (min: number): string => {
+  const m = ((min % 1440) + 1440) % 1440
+  return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`
+}
+
+export const formatDuration = (min: number): string => {
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  if (h && m) return `${h}h ${m}m`
+  return h ? `${h}h` : `${m}m`
+}
+
+/** "Today", "Tomorrow", "Yesterday", or e.g. "Mon 4 Jan". */
+export const formatDay = (iso: string, today = todayISO()): string => {
+  if (iso === today) return 'Today'
+  if (iso === addDays(today, 1)) return 'Tomorrow'
+  if (iso === addDays(today, -1)) return 'Yesterday'
+  return parseISODate(iso).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
+}
+
+export const formatLongDay = (iso: string): string =>
+  parseISODate(iso).toLocaleDateString(undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })

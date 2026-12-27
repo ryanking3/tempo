@@ -1,0 +1,168 @@
+# Tempo — PRD (draft v0.2)
+
+_Last updated 2026-12-27._
+
+## 1. Summary
+
+A personal daily organisation app covering work and life in one place: capture
+anything quickly, plan today, stay on track through the day, and keep routines
+going. Runs on Mac and iPhone with cloud sync. Built for one person first, with
+accounts from day one so a second person (partner) can sign up and use it too.
+
+## 2. Problem
+
+Tasks live in too many places (work tickets, notes, head, messages). There is no
+single view of "what am I doing today", things captured in passing get lost, and
+routines slip because nothing prompts them.
+
+## 3. Goals
+
+1. One trusted inbox: capturing a thought takes under 5 seconds on either device.
+2. A daily plan I actually open every morning and check through the day.
+3. Work and personal items in one view, filterable by area.
+4. Habits and routines tracked alongside tasks, not in a separate app.
+5. Works on Mac and iPhone, in sync within a few seconds.
+
+## 4. Non-goals (v1)
+
+- Team collaboration, assignment, comments, shared lists between accounts.
+- Calendar replacement (read-only calendar overlay comes later).
+- Jira/GitHub/Slack API integrations (a task can carry a Jira link; see P0).
+- Native iOS/App Store app (no paid Apple Developer account). PWA only.
+- Android, Windows.
+- Public release, billing, onboarding flows.
+
+## 5. Users
+
+- **Primary:** me. Software engineer, Mac + iPhone, mixes work and personal tasks.
+- **Secondary:** partner. Own account, own data, nothing shared.
+
+Sign-up is invite-only (allowlisted emails), not open registration.
+
+## 6. Core concepts
+
+| Concept     | Description                                                              |
+| ----------- | ------------------------------------------------------------------------ |
+| Task        | Title, notes, area, optional project, due date, scheduled day, priority, estimate, subtasks, optional Jira link |
+| Area        | Top-level bucket: Work, Personal, Home, Health… user-defined, colour-coded |
+| Project     | Optional grouping of tasks inside an area                                |
+| Inbox       | Uncategorised captured items awaiting triage                             |
+| Day plan    | Tasks chosen for a given day, placed as time blocks on a timeline        |
+| Time block  | A start time and duration on a day, holding a task or a free-form label  |
+| Routine     | Recurring checklist (e.g. morning, evening, weekly reset)                |
+| Habit       | Recurring yes/no or count item with a streak                             |
+| Review      | End-of-day and weekly prompts: what got done, what rolls over            |
+
+## 7. Features
+
+Phases are a build order, not gates: any feature can be pulled forward when it
+is wanted.
+
+### P0 — MVP
+
+- **Time-blocked day**: day timeline next to the task list. Drag a task onto the
+  timeline to block it, drag to move, resize to change duration. Free-form blocks
+  (lunch, gym, meetings). A "now" line, and unscheduled tasks stay in a side list.
+- **Jira link**: paste a Jira URL or key (`POD-123`) on a task; it shows as a chip
+  that opens the ticket. Keys typed in quick capture are detected automatically.
+
+- **Quick capture**: single input, always one keystroke/tap away. Natural-language
+  parsing for date and area (`call dentist tomorrow #personal`).
+- **Inbox + triage**: assign area/project/date, or delete, with keyboard shortcuts.
+- **Today view**: the home screen. Today's planned tasks, overdue items, today's
+  routines and habits. Drag to reorder. Area filter toggle (All / Work / Personal…).
+- **Plan my day**: morning flow that pulls from overdue, due today, and backlog
+  into today's list.
+- **Tasks**: CRUD, subtasks, due date, scheduled date, priority, recurring tasks.
+- **Areas and projects**: create, colour, archive.
+- **Upcoming view**: next 7 days.
+- **Accounts and sync**: email magic-link sign-in, per-user data isolation, live
+  sync across devices.
+- **Installable on Mac and iPhone** (PWA).
+
+### P1 — Staying on track
+
+- **Reminders / push notifications** (time-based, plus morning plan and evening
+  review nudges).
+- **Routines**: morning/evening checklists that reset daily.
+- **Habits**: daily/weekly targets, streaks, simple history heatmap.
+- **End-of-day review**: mark done, roll over or reschedule the rest.
+- **Focus timer**: pomodoro attached to a task, logs time spent.
+- **Offline support**: read and write offline, sync on reconnect.
+
+### P2 — Later
+
+- Read-only calendar overlay on the timeline (Google/iCloud).
+- Weekly review and stats (completion rate, time per area, planned vs actual).
+- Mac menu-bar shell with a global quick-capture hotkey (Tauri; no paid Apple
+  account needed for personal use).
+- Jira API sync (ticket title/status), GitHub, email-to-inbox.
+
+## 8. Platform approach
+
+**Decision: one TypeScript web app, shipped as a PWA on both devices.**
+
+| Device | How it is installed                                              |
+| ------ | ---------------------------------------------------------------- |
+| Mac    | PWA installed to the Dock (Safari "Add to Dock" or Chrome)        |
+| iPhone | PWA added to the Home Screen; push notifications work on iOS 16.4+ |
+
+Why: one codebase, no App Store and no $99/yr Apple Developer account.
+
+Known PWA limits on iOS, accepted: no home-screen widgets, no Siri/Shortcuts,
+push only once the app is added to the Home Screen.
+
+Alternatives rejected:
+
+- **SwiftUI (iOS + macOS) with CloudKit** — best native feel and widgets, free
+  sync, but a new language/toolchain and needs the paid developer account.
+- **React Native / Expo** — good iOS app, but desktop is a second-class target.
+
+## 9. Proposed stack
+
+- **Frontend:** React + TypeScript + Vite, Tailwind, TanStack Query, dnd-kit.
+- **Backend:** Supabase — Postgres, Auth (magic link), Realtime, Row Level Security.
+- **Hosting:** Vercel or Cloudflare Pages (free tier).
+- **Push:** Web Push via a Supabase Edge Function + scheduled job.
+- **Tests:** Vitest for logic, Playwright for core flows.
+
+## 10. Multi-user design
+
+Cheap if done from the start, painful to retrofit:
+
+- Every table has `user_id`; Row Level Security restricts rows to their owner.
+- Sign-up limited to an email allowlist.
+- No sharing between accounts.
+
+## 11. Non-functional requirements
+
+- Capture to saved: < 5 s including opening the app; UI responds optimistically.
+- Sync latency between devices: < 3 s when online.
+- Data export to JSON/Markdown at any time.
+- Light and dark themes; full keyboard navigation on desktop.
+- No third-party analytics.
+
+## 12. Success criteria (personal)
+
+- Used every day for 30 consecutive days.
+- Replaces current notes/reminders apps for task tracking.
+- Inbox reaches zero at least 5 days a week.
+- Partner signs up and is still using it after 2 weeks.
+
+## 13. Milestones
+
+| #  | Milestone              | Scope                                                        |
+| -- | ---------------------- | ------------------------------------------------------------ |
+| M0 | Skeleton               | Repo, Supabase project, auth, deploy pipeline, PWA manifest  |
+| M1 | Capture + Today        | Tasks, areas, inbox, Today view, quick capture               |
+| M2 | Planning               | Time-block timeline, plan-my-day, Upcoming, recurring tasks, projects, Jira link |
+| M3 | On track               | Push reminders, routines, habits, end-of-day review          |
+| M4 | Polish                 | Offline, focus timer, export, second account                 |
+
+## 14. Decisions
+
+- Name: Tempo.
+- Time-blocking is in the MVP.
+- Tasks carry an optional Jira link; API sync is later.
+- No shared lists between accounts.
+- PWA only; no paid Apple Developer account, no native iOS shell.
