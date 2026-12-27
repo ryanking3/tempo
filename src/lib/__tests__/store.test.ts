@@ -3,13 +3,19 @@ import { parseCapture } from '../parse'
 import {
   addArea,
   addBlock,
+  addHabit,
+  addRoutine,
   addTask,
   blockTask,
   capture,
   deleteArea,
+  deleteRoutine,
   deleteTask,
   dirtyKey,
   live,
+  logFocus,
+  reorderTask,
+  toggleCheck,
   toggleTask,
   useStore,
 } from '../store'
@@ -129,5 +135,68 @@ describe('blockTask', () => {
     blockTask(a.id, '2027-01-04')
     blockTask(a.id, '2027-01-04', 780)
     expect(blocks()).toMatchObject([{ task_id: a.id, start_min: 780 }])
+  })
+})
+
+describe('reorderTask', () => {
+  const order = () =>
+    tasks()
+      .sort((a, b) => a.sort - b.sort)
+      .map((t) => t.title)
+  const make = () => ['A', 'B', 'C'].map((title, i) => addTask({ title, sort: (i + 1) * 100 }))
+
+  it.each([
+    ['C before A', 2, 0, false, ['C', 'A', 'B']],
+    ['A after C', 0, 2, true, ['B', 'C', 'A']],
+    ['A after B', 0, 1, true, ['B', 'A', 'C']],
+    ['C before B', 2, 1, false, ['A', 'C', 'B']],
+    ['B onto itself', 1, 1, true, ['A', 'B', 'C']],
+  ])('%s', (_name, from, to, after, expected) => {
+    const list = make()
+    reorderTask(list[from].id, list[to].id, after, list)
+    expect(order()).toEqual(expected)
+  })
+})
+
+describe('habits and routines', () => {
+  const checks = () => live(state().data.checks)
+
+  it('ticks and unticks a habit for a day', () => {
+    const h = addHabit('Run')
+    toggleCheck(h.id, TODAY)
+    expect(checks()).toMatchObject([{ habit_id: h.id, date: TODAY }])
+    toggleCheck(h.id, TODAY)
+    expect(checks()).toEqual([])
+  })
+
+  it('unticking clears duplicate rows left by two devices', () => {
+    const h = addHabit('Run')
+    toggleCheck(h.id, TODAY)
+    state().put('checks', { ...checks()[0], id: 'dup' })
+    expect(checks()).toHaveLength(2)
+    toggleCheck(h.id, TODAY)
+    expect(checks()).toEqual([])
+  })
+
+  it('deleting a routine removes its steps and their ticks, not other habits', () => {
+    const routine = addRoutine('Morning')
+    const step = addHabit('Stretch', routine.id)
+    const other = addHabit('Read')
+    toggleCheck(step.id, TODAY)
+    toggleCheck(other.id, TODAY)
+    deleteRoutine(routine.id)
+    expect(live(state().data.routines)).toEqual([])
+    expect(live(state().data.habits).map((h) => h.id)).toEqual([other.id])
+    expect(checks().map((c) => c.habit_id)).toEqual([other.id])
+  })
+})
+
+describe('logFocus', () => {
+  it('adds minutes to the task and ignores zero', () => {
+    const t = addTask({ title: 'A' })
+    logFocus(t.id, 25)
+    logFocus(t.id, 0)
+    logFocus(t.id, 10)
+    expect(state().data.tasks[t.id].spent_min).toBe(35)
   })
 })

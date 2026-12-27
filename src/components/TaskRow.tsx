@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { formatDay, formatDuration } from '../lib/dates'
 import { toggleTask, useStore } from '../lib/store'
 import type { Task } from '../lib/types'
@@ -13,9 +13,12 @@ interface Props {
   /** Hide the scheduled-day chip when the list is already for that day. */
   hideDate?: string
   actions?: ReactNode
+  /** Makes the row a drop target for manual ordering: called with the dragged task's id. */
+  onReorder?: (draggedId: string, after: boolean) => void
 }
 
-export function TaskRow({ task, hideDate, actions }: Props) {
+export function TaskRow({ task, hideDate, actions, onReorder }: Props) {
+  const [dropSide, setDropSide] = useState<'before' | 'after' | null>(null)
   const area = useStore((s) => (task.area_id ? s.data.areas[task.area_id] : undefined))
   const project = useStore((s) => (task.project_id ? s.data.projects[task.project_id] : undefined))
   const jiraBase = useStore((s) => s.settings.jiraBaseUrl)
@@ -26,7 +29,24 @@ export function TaskRow({ task, hideDate, actions }: Props) {
 
   return (
     <div
-      className="group flex items-start gap-3 border-b border-zinc-100 px-3 py-2.5 last:border-b-0 dark:border-zinc-800"
+      className={`group flex items-start gap-3 border-b border-zinc-100 px-3 py-2.5 last:border-b-0 dark:border-zinc-800 ${
+        dropSide === 'before' ? 'shadow-[inset_0_2px_0_0_#6366f1]' : dropSide === 'after' ? 'shadow-[inset_0_-2px_0_0_#6366f1]' : ''
+      }`}
+      onDragOver={(e) => {
+        if (!onReorder || !e.dataTransfer.types.includes(TASK_DRAG_TYPE)) return
+        e.preventDefault()
+        const rect = e.currentTarget.getBoundingClientRect()
+        setDropSide(e.clientY > rect.top + rect.height / 2 ? 'after' : 'before')
+      }}
+      onDragLeave={() => setDropSide(null)}
+      onDrop={(e) => {
+        const id = e.dataTransfer.getData(TASK_DRAG_TYPE)
+        const side = dropSide
+        setDropSide(null)
+        if (!onReorder || !id || !side) return
+        e.preventDefault()
+        onReorder(id, side === 'after')
+      }}
       draggable={!task.done}
       onDragStart={(e) => {
         e.dataTransfer.setData(TASK_DRAG_TYPE, task.id)
@@ -75,6 +95,7 @@ export function TaskRow({ task, hideDate, actions }: Props) {
             </span>
           )}
           {task.estimate_min && <span className="chip">{formatDuration(task.estimate_min)}</span>}
+          {(task.spent_min ?? 0) > 0 && <span className="chip">⏱ {formatDuration(task.spent_min)}</span>}
           {task.recurrence && <span className="chip">↻ {task.recurrence}</span>}
           {task.jira_key &&
             (href ? (

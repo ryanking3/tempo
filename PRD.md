@@ -1,4 +1,4 @@
-# Tempo — PRD (draft v0.2)
+# Tempo — PRD (v0.3)
 
 _Last updated 2026-12-27._
 
@@ -159,7 +159,19 @@ Cheap if done from the start, painful to retrofit:
 | M3 | On track               | Push reminders, routines, habits, end-of-day review          |
 | M4 | Polish                 | Offline, focus timer, export, second account                 |
 
-## 14. Decisions
+## 14. Status (2026-12-27)
+
+Built: everything in P0 and P1 except offline *sync* verification — quick
+capture, inbox, Today with timeline, plan day, upcoming, areas/projects,
+recurring tasks, subtasks, Jira link, routines, habits, day review, focus
+timer, drag to reorder, in-app reminders, export, PWA shell.
+
+Written, not yet run against a real backend: Supabase sync and sign-in, push
+reminders to a closed app. See docs/SETUP.md.
+
+Not started: P2.
+
+## 15. Decisions
 
 - Name: Tempo.
 - Time-blocking is in the MVP.

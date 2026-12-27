@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
+import { DayHabits } from '../components/DayHabits'
 import { Timeline } from '../components/Timeline'
 import { TaskRow } from '../components/TaskRow'
 import { addDays, formatDay, formatDuration, formatLongDay } from '../lib/dates'
 import { partitionDay } from '../lib/day'
-import { blockTask, live, useStore } from '../lib/store'
+import { blockTask, live, reorderTask, useStore } from '../lib/store'
 import type { Task } from '../lib/types'
 import { useTasks, useToday, useUi } from '../lib/ui'
 
@@ -12,13 +13,18 @@ export function TodayView() {
   const date = useUi((s) => s.date) ?? today
   const setDate = useUi((s) => s.setDate)
   const setPlanning = useUi((s) => s.setPlanning)
+  const setReviewing = useUi((s) => s.setReviewing)
   const tasks = useTasks()
   const blocks = useStore((s) => s.data.blocks)
   const patch = useStore((s) => s.patch)
   const [pane, setPane] = useState<'list' | 'timeline'>('list')
   const [isDesktop] = useState(() => window.matchMedia('(min-width: 768px)').matches)
 
-  const { planned, overdue, done } = useMemo(() => partitionDay(tasks, date, today), [tasks, date, today])
+  const { planned, overdue, done } = useMemo(() => {
+    const day = partitionDay(tasks, date, today)
+    // The day's list is in manual order; drag a row to move it.
+    return { ...day, planned: [...day.planned].sort((a, b) => a.sort - b.sort) }
+  }, [tasks, date, today])
   const blocked = useMemo(
     () => new Set(live(blocks).filter((b) => b.date === date && b.task_id).map((b) => b.task_id)),
     [blocks, date],
@@ -58,6 +64,9 @@ export function TodayView() {
             Today
           </button>
         )}
+        <button className="btn" onClick={() => setReviewing(true)}>
+          Review
+        </button>
         <button className="btn btn-primary" onClick={() => setPlanning(true)}>
           Plan day
         </button>
@@ -79,6 +88,8 @@ export function TodayView() {
 
       <div className="mt-3 grid min-h-0 flex-1 gap-4 md:grid-cols-2">
         <div className={`min-h-0 overflow-y-auto ${pane === 'list' ? '' : 'hidden md:block'}`}>
+          <DayHabits date={date} />
+
           {overdue.length > 0 && (
             <>
               <div className="section-title !mt-0 text-red-600 dark:text-red-400">
@@ -113,7 +124,13 @@ export function TodayView() {
           {planned.length ? (
             <div className="card">
               {planned.map((t) => (
-                <TaskRow key={t.id} task={t} hideDate={date} actions={blockButton(t)} />
+                <TaskRow
+                  key={t.id}
+                  task={t}
+                  hideDate={date}
+                  actions={blockButton(t)}
+                  onReorder={(id, after) => reorderTask(id, t.id, after, planned)}
+                />
               ))}
             </div>
           ) : (

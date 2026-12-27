@@ -1,0 +1,199 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const capture = async (page: Page, text: string) => {
+  const input = page.getByLabel('Quick capture')
+  await input.fill(text)
+  await input.press('Enter')
+  await expect(input).toHaveValue('')
+}
+
+const nav = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
+
+const titles = (page: Page) => page.getByTestId('task-row').locator('button.text-left > div:first-child')
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+})
+
+test('a habit is ticked on Today and builds a streak', async ({ page }) => {
+  await expect(page.getByTestId('day-habits')).toHaveCount(0)
+  await nav(page, 'Habits')
+  await page.getByLabel('New habit…').fill('Read 20 pages')
+  await page.getByLabel('New habit…').press('Enter')
+  await expect(page.getByTestId('habit-card').getByTestId('streak')).toContainText('0d')
+
+  await nav(page, 'Today')
+  await expect(page.getByText('Habits · 0/1')).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Read 20 pages' }).click()
+  await expect(page.getByText('Habits · 1/1')).toBeVisible()
+  await expect(page.getByTestId('habit-row')).toContainText('1d')
+
+  // Yesterday has its own state.
+  await page.getByRole('button', { name: 'Previous day' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Read 20 pages' })).toHaveAttribute('aria-checked', 'false')
+  await page.getByRole('checkbox', { name: 'Read 20 pages' }).click()
+  await nav(page, 'Habits')
+  await expect(page.getByTestId('habit-card').getByTestId('streak')).toContainText('2d')
+})
+
+test('a routine shows its steps each day with progress', async ({ page }) => {
+  await nav(page, 'Habits')
+  await page.getByLabel('New routine…').fill('Morning')
+  await page.getByLabel('New routine…').press('Enter')
+  const add = page.getByLabel('Add step to Morning…')
+  for (const step of ['Make bed', 'Stretch']) {
+    await add.fill(step)
+    await add.press('Enter')
+  }
+
+  await nav(page, 'Today')
+  await expect(page.getByText('Morning · 0/2')).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Stretch' }).click()
+  await expect(page.getByText('Morning · 1/2')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Next day' }).click()
+  await expect(page.getByText('Morning · 0/2')).toBeVisible()
+})
+
+test('dragging a task reorders the day', async ({ page }) => {
+  for (const t of ['First', 'Second', 'Third']) await capture(page, t)
+  await expect(titles(page)).toHaveText(['First', 'Second', 'Third'])
+
+  const rows = page.getByTestId('task-row')
+  const target = (await rows.nth(0).boundingBox())!
+  await rows.nth(2).dragTo(rows.nth(0), { targetPosition: { x: target.width / 2, y: 4 } })
+  await expect(titles(page)).toHaveText(['Third', 'First', 'Second'])
+
+  await page.waitForFunction(() => localStorage.getItem('tempo:v1')?.includes('Third'))
+  await page.reload()
+  await expect(titles(page)).toHaveText(['Third', 'First', 'Second'])
+})
+
+test('the day review rolls unfinished tasks over', async ({ page }) => {
+  await capture(page, 'Finish slides')
+  await capture(page, 'Email landlord')
+  await capture(page, 'Water plants')
+  await page.getByRole('checkbox', { name: 'Complete Water plants' }).click()
+
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByTestId('review-summary')).toHaveText(/1done2left/)
+  await dialog.getByRole('button', { name: 'Backlog' }).first().click()
+  await expect(dialog.getByText('Unfinished · 1')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Move all to tomorrow' }).click()
+  await expect(dialog.getByText('Everything planned is done.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+
+  await expect(page.getByText('Planned · 0')).toBeVisible()
+  await page.getByRole('button', { name: 'Next day' }).click()
+  await expect(titles(page)).toHaveText(['Email landlord'])
+})
+
+test('a focus session counts down and logs its time on the task', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 28, 10, 0) })
+  await page.reload()
+  await capture(page, 'Deep work')
+  await page.getByTestId('task-row').getByText('Deep work').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Focus' }).click()
+
+  const bar = page.getByTestId('focus-bar')
+  await expect(bar).toContainText('Deep work')
+  await expect(bar.getByRole('timer')).toHaveText('25:00')
+  await page.clock.runFor('10:00')
+  await expect(bar.getByRole('timer')).toHaveText('15:00')
+
+  // The session survives a reload.
+  await page.reload()
+  await expect(page.getByTestId('focus-bar').getByRole('timer')).toHaveText('15:00')
+
+  await page.clock.runFor('15:01')
+  await expect(page.getByTestId('focus-bar')).toHaveCount(0)
+  await expect(page.getByTestId('task-row')).toContainText('⏱ 25m')
+})
+
+test('stopping a focus session early logs the minutes worked', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 28, 10, 0) })
+  await page.reload()
+  await capture(page, 'Deep work')
+  await page.getByTestId('task-row').getByText('Deep work').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Focus' }).click()
+  await page.clock.runFor('07:30')
+  await page.getByTestId('focus-bar').getByRole('button', { name: 'Stop' }).click()
+  await expect(page.getByTestId('focus-bar')).toHaveCount(0)
+  await expect(page.getByTestId('task-row')).toContainText('⏱ 7m')
+})
+
+test('reminders notify before a block starts, once', async ({ page }) => {
+  // Stand-in for the browser's notification API, recording what is shown.
+  await page.addInitScript(() => {
+    const shown: string[] = []
+    class FakeNotification {
+      static permission = 'granted'
+      static requestPermission = async () => 'granted'
+      constructor(title: string, options?: { body?: string }) {
+        shown.push(`${title} | ${options?.body ?? ''}`)
+      }
+    }
+    Object.assign(window, { Notification: FakeNotification, __shown: shown })
+  })
+  await page.clock.install({ time: new Date(2026, 11, 28, 9, 57) })
+  await page.reload()
+  const shown = () => page.evaluate(() => (window as unknown as { __shown: string[] }).__shown)
+
+  await capture(page, 'Standup at 10:00 15m')
+  await capture(page, 'Lunch at 13:00')
+  expect(await shown()).toEqual([])
+
+  await nav(page, 'Settings')
+  await expect(page.getByTestId('reminder-mode')).toContainText('Off')
+  await page.getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('reminder-mode')).toContainText('On, while Tempo is open')
+  await expect.poll(shown).toEqual(['Standup | Starts at 10:00 (in 3 min)'])
+
+  // Later checks do not repeat it.
+  await page.clock.runFor('01:00')
+  expect(await shown()).toHaveLength(1)
+})
+
+test('voice input fills the capture box for review before saving', async ({ page }) => {
+  // Stand-in for the browser's speech recognition: "hears" one phrase.
+  await page.addInitScript(() => {
+    class FakeRecognition {
+      onresult: ((e: unknown) => void) | null = null
+      onend: (() => void) | null = null
+      start() {
+        setTimeout(() => {
+          this.onresult?.({ results: [[{ transcript: 'Call dentist tomorrow at 3 PM for 30 minutes.' }]] })
+          this.onend?.()
+        }, 50)
+      }
+      stop() {}
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: FakeRecognition })
+  })
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Voice input' }).click()
+  const input = page.getByLabel('Quick capture')
+  await expect(input).toHaveValue('Call dentist tomorrow at 3pm for 30 minutes')
+  const preview = page.getByTestId('capture-preview')
+  await expect(preview).toContainText('Tomorrow')
+  await expect(preview).toContainText('at 15:00')
+  await expect(preview).toContainText('30m')
+
+  await input.press('Enter')
+  await page.getByRole('button', { name: 'Next day' }).click()
+  await expect(page.getByTestId('task-row')).toContainText('Call dentist')
+  await expect(page.getByTestId('block')).toContainText('15:00–15:30')
+})
+
+test('the voice button is hidden when the browser has no speech recognition', async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const k of ['SpeechRecognition', 'webkitSpeechRecognition']) delete (window as unknown as Record<string, unknown>)[k]
+  })
+  await page.reload()
+  await expect(page.getByLabel('Quick capture')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Voice input' })).toHaveCount(0)
+})

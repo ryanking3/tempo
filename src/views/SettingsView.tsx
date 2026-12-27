@@ -1,7 +1,10 @@
-import { exportJSON, useStore } from '../lib/store'
+import { useState } from 'react'
+import { formatTime, todayISO } from '../lib/dates'
+import { notificationsSupported, requestNotifications } from '../lib/notify'
+import { disablePush, enablePush, pushAvailable } from '../lib/push'
+import { exportJSON, useStore, type Settings } from '../lib/store'
 import { supabase } from '../lib/supabase'
 import { stopSync, syncNow } from '../lib/sync'
-import { todayISO } from '../lib/dates'
 
 const STATUS_TEXT = {
   local: 'Local only — data stays on this device',
@@ -9,6 +12,105 @@ const STATUS_TEXT = {
   syncing: 'Syncing…',
   offline: 'Offline — changes will sync when you reconnect',
   error: 'Sync error',
+}
+
+const toMinutes = (hhmm: string): number => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
+
+function Reminders() {
+  const settings = useStore((s) => s.settings)
+  const setSettings = useStore((s) => s.setSettings)
+  const [message, setMessage] = useState<string | null>(null)
+
+  const toggle = async () => {
+    setMessage(null)
+    if (settings.reminders) {
+      setSettings({ reminders: false })
+      await disablePush()
+      return
+    }
+    if (!(await requestNotifications())) {
+      setMessage(
+        notificationsSupported()
+          ? 'Notifications are blocked for this site. Allow them in the browser or system settings.'
+          : 'This browser cannot show notifications. On iPhone, add Tempo to the Home Screen first.',
+      )
+      return
+    }
+    setSettings({ reminders: true })
+    try {
+      await enablePush()
+    } catch (e) {
+      setMessage(`Push could not be set up (${e instanceof Error ? e.message : 'unknown error'}). Reminders will show while Tempo is open.`)
+    }
+  }
+
+  // A device with a push subscription keeps its reminder times on the server.
+  const update = (changes: Partial<Settings>) => {
+    setSettings(changes)
+    if (settings.pushActive) void enablePush().catch(() => {})
+  }
+
+  return (
+    <section className="card space-y-3 p-4">
+      <div className="flex items-center gap-2">
+        <h2 className="flex-1 text-sm font-semibold">Reminders</h2>
+        <button className={`btn ${settings.reminders ? '' : 'btn-primary'}`} onClick={() => void toggle()}>
+          {settings.reminders ? 'Turn off' : 'Turn on'}
+        </button>
+      </div>
+      <p className="text-xs text-zinc-500" data-testid="reminder-mode">
+        {!settings.reminders
+          ? 'Off. Get notified before each time block, with a morning planning and evening review nudge.'
+          : settings.pushActive
+            ? 'On. Sent by push, so they arrive even when Tempo is closed.'
+            : pushAvailable()
+              ? 'On, while Tempo is open.'
+              : 'On, while Tempo is open. Push to a closed app needs an account and a push key (see README).'}
+      </p>
+      {message && <p className="text-xs text-red-600 dark:text-red-400">{message}</p>}
+      <div className="grid grid-cols-3 gap-3">
+        <div>
+          <label className="label" htmlFor="r-lead">
+            Before a block
+          </label>
+          <select id="r-lead" className="input" value={settings.leadMin} onChange={(e) => update({ leadMin: Number(e.target.value) })}>
+            {[0, 5, 10, 15, 30].map((m) => (
+              <option key={m} value={m}>
+                {m ? `${m} min` : 'At start'}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="r-morning">
+            Plan nudge
+          </label>
+          <input
+            id="r-morning"
+            type="time"
+            className="input"
+            value={formatTime(settings.morningMin)}
+            onChange={(e) => e.target.value && update({ morningMin: toMinutes(e.target.value) })}
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="r-evening">
+            Review nudge
+          </label>
+          <input
+            id="r-evening"
+            type="time"
+            className="input"
+            value={formatTime(settings.eveningMin)}
+            onChange={(e) => e.target.value && update({ eveningMin: toMinutes(e.target.value) })}
+          />
+        </div>
+      </div>
+    </section>
+  )
 }
 
 export function SettingsView({ email }: { email: string | null }) {
@@ -62,6 +164,28 @@ export function SettingsView({ email }: { email: string | null }) {
             Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to turn on accounts and sync.
           </p>
         )}
+      </section>
+
+      <Reminders />
+
+      <section className="card space-y-2 p-4">
+        <h2 className="text-sm font-semibold">Focus timer</h2>
+        <label className="label" htmlFor="focus-min">
+          Session length
+        </label>
+        <select
+          id="focus-min"
+          className="input max-w-40"
+          value={settings.focusMin}
+          onChange={(e) => setSettings({ focusMin: Number(e.target.value) })}
+        >
+          {[15, 25, 45, 50, 60, 90].map((m) => (
+            <option key={m} value={m}>
+              {m} min
+            </option>
+          ))}
+        </select>
+        <p className="text-xs text-zinc-500">Start a session from a task with Focus. The time is logged on the task.</p>
       </section>
 
       <section className="card space-y-2 p-4">

@@ -1,0 +1,74 @@
+# Setup
+
+Everything here is a one-off. Until step 1 is done the app runs in local-only
+mode. None of these steps has been run yet against a real project, so check
+each as you go.
+
+## 1. Supabase (accounts and sync)
+
+1. Create a project at [supabase.com](https://supabase.com) (free tier).
+2. SQL Editor: run `supabase/migrations/0001_init.sql`, then
+   `0002_habits_focus_push.sql`.
+3. Authentication → Sign In / Providers: turn **off** "Allow new users to sign
+   up". Add each person under Authentication → Users → Add user. That list is
+   the allowlist; the app only signs in existing users.
+4. Authentication → Emails → Magic Link: put the code in the template, for
+   example `Your Tempo code: {{ .Token }}`. The installed iPhone app signs in
+   by code, because an emailed link opens in Safari rather than in the app.
+5. Authentication → URL Configuration: set Site URL to the hosted address
+   (add `http://localhost:5173` under Redirect URLs for development).
+6. Copy `.env.example` to `.env.local` and fill in the project URL and anon
+   key (Project Settings → API). Restart `npm run dev`.
+
+Check: sign in, add a task, see the row in the `tasks` table; open a second
+browser, sign in, and watch a change appear in the other within a few seconds.
+
+## 2. Hosting
+
+Any static host works; the build output is `dist/`. On Vercel or Cloudflare
+Pages: connect the GitHub repo, build command `npm run build`, output `dist`,
+and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (and later
+`VITE_VAPID_PUBLIC_KEY`) as build environment variables. HTTPS is required for
+installing and for notifications.
+
+## 3. Install on devices
+
+- **iPhone:** open the site in Safari → Share → Add to Home Screen. Sign in
+  inside the installed app.
+- **Mac:** Safari → File → Add to Dock, or Chrome → Install.
+
+## 4. Push reminders (optional)
+
+Without this, reminders show only while Tempo is open. With it they arrive when
+the app is closed. On iPhone this needs iOS 16.4+ and the app installed to the
+Home Screen.
+
+1. Create keys: `npx web-push generate-vapid-keys`.
+2. Add the **public** key as `VITE_VAPID_PUBLIC_KEY` (in `.env.local` and on the
+   host), then redeploy.
+3. Install the Supabase CLI, `supabase link`, then set function secrets:
+
+   ```bash
+   supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… \
+     VAPID_SUBJECT=mailto:you@example.com CRON_SECRET=<long random string>
+   supabase functions deploy send-reminders --no-verify-jwt
+   ```
+
+4. Schedule it every minute. In the SQL Editor (enable the `pg_cron` and
+   `pg_net` extensions first under Database → Extensions):
+
+   ```sql
+   select cron.schedule(
+     'tempo-reminders', '* * * * *',
+     $$ select net.http_post(
+          url := 'https://<project-ref>.supabase.co/functions/v1/send-reminders',
+          headers := jsonb_build_object('Authorization', 'Bearer <CRON_SECRET>')
+        ) $$
+   );
+   ```
+
+5. In Tempo → Settings → Reminders → Turn on. The status line should read
+   "Sent by push".
+
+The private VAPID key, `CRON_SECRET` and the service-role key are secrets:
+keep them out of the repo and out of any `VITE_` variable.

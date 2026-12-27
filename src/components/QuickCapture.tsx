@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatDay, formatDuration, formatTime } from '../lib/dates'
 import { parseCapture } from '../lib/parse'
+import { createRecognition, normalizeSpeech, speechSupported, type Recognition } from '../lib/speech'
 import { capture, useStore } from '../lib/store'
 import { useAreas, useToday, useUi } from '../lib/ui'
 
@@ -8,6 +9,9 @@ import { useAreas, useToday, useUi } from '../lib/ui'
 export function QuickCapture() {
   const [text, setText] = useState('')
   const ref = useRef<HTMLInputElement>(null)
+  const recognition = useRef<Recognition | null>(null)
+  const [listening, setListening] = useState(false)
+  const [voiceError, setVoiceError] = useState<string | null>(null)
   const areas = useAreas()
   const today = useToday()
   const view = useUi((s) => s.view)
@@ -29,6 +33,41 @@ export function QuickCapture() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  useEffect(() => () => recognition.current?.abort(), [])
+
+  /** Dictates into the box. The text is left there to check before saving. */
+  const toggleVoice = () => {
+    if (listening) {
+      recognition.current?.stop()
+      return
+    }
+    const r = createRecognition()
+    if (!r) return
+    recognition.current = r
+    setVoiceError(null)
+    r.onresult = (event) => {
+      const spoken = Array.from(event.results, (result) => result[0].transcript).join(' ')
+      setText(normalizeSpeech(spoken))
+    }
+    r.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        setVoiceError('Microphone access is blocked. Allow it for this site to use voice.')
+      } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+        setVoiceError(`Voice input failed (${event.error}).`)
+      }
+    }
+    r.onend = () => {
+      setListening(false)
+      ref.current?.focus()
+    }
+    try {
+      r.start()
+      setListening(true)
+    } catch {
+      setVoiceError('Voice input could not start.')
+    }
+  }
+
   const submit = () => {
     // Captured from the Today view, an undated task lands on the day being viewed.
     const fallback = {
@@ -45,6 +84,7 @@ export function QuickCapture() {
         submit()
       }}
     >
+      <div className="flex gap-2">
       <input
         ref={ref}
         className="input py-2.5"
@@ -55,6 +95,20 @@ export function QuickCapture() {
         enterKeyHint="done"
         autoCapitalize="sentences"
       />
+      {speechSupported() && (
+        <button
+          type="button"
+          className={`btn shrink-0 px-3 ${listening ? 'btn-danger animate-pulse' : ''}`}
+          onClick={toggleVoice}
+          aria-pressed={listening}
+          aria-label={listening ? 'Stop voice input' : 'Voice input'}
+          title="Voice input"
+        >
+          {listening ? '■' : '🎙'}
+        </button>
+      )}
+      </div>
+      {voiceError && <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{voiceError}</p>}
       {text.trim() && (
         <div className="mt-1.5 flex flex-wrap gap-1 text-xs" data-testid="capture-preview">
           {area && (

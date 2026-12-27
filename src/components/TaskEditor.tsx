@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { formatDuration } from '../lib/dates'
+import { useFocus } from '../lib/focus'
 import { addTask, blockTask, deleteTask, live, toggleTask, useStore } from '../lib/store'
 import type { Recurrence, Task } from '../lib/types'
 import { jiraHref, parseJiraInput, useAreas, useToday } from '../lib/ui'
@@ -9,6 +11,8 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
   const tasks = useStore((s) => s.data.tasks)
   const projectsTable = useStore((s) => s.data.projects)
   const jiraBase = useStore((s) => s.settings.jiraBaseUrl)
+  const focusMin = useStore((s) => s.settings.focusMin)
+  const startFocus = useFocus((s) => s.start)
   const patch = useStore((s) => s.patch)
   const areas = useAreas()
   const today = useToday()
@@ -46,6 +50,16 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
             Delete
           </button>
           <span className="flex-1" />
+          <button
+            className="btn"
+            title={`Start a ${focusMin}-minute focus session`}
+            onClick={() => {
+              startFocus(id, focusMin)
+              onClose()
+            }}
+          >
+            Focus
+          </button>
           <button
             className="btn"
             onClick={() => {
@@ -219,6 +233,10 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
             />
           </div>
         </div>
+
+        {(task.spent_min ?? 0) > 0 && (
+          <p className="text-xs text-zinc-500">{formatDuration(task.spent_min)} of focus logged</p>
+        )}
 
         <div>
           <div className="label">Subtasks</div>

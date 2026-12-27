@@ -1,0 +1,194 @@
+# Architecture
+
+## Overview
+
+```
+ React views/components
+        │  read with hooks        │  write with actions
+        ▼                         ▼
+   Zustand store (src/lib/store.ts) ── saved to localStorage ("tempo:v1")
+        │  dirty queue                      ▲
+        ▼                                   │ merge (last write wins)
+   sync.ts ── push (upsert) ──► Supabase Postgres ── realtime ──► sync.ts
+            ◄── pull (by synced_at) ──
+```
+
+The app is **offline-first**. The store in the browser is the source the UI
+reads; Supabase is a replica that other devices sync through. Everything works
+with no network and no account.
+
+## Data model
+
+All synced tables share: `id` (uuid made on the client), `user_id`,
+`updated_at` (client clock), `synced_at` (server clock), `deleted`.
+
+| Table      | Holds                                                                    |
+| ---------- | ------------------------------------------------------------------------ |
+| `areas`    | Top-level buckets (Work, Personal), with a colour                         |
+| `projects` | Optional grouping inside an area                                         |
+| `tasks`    | Title, notes, area, project, `parent_id` (subtask), `done`, `scheduled_date` (day to do it), `due_date`, priority 0–3, `estimate_min`, `spent_min`, Jira key/url, `recurrence`, `sort` |
+| `blocks`   | A time block: `date`, `start_min`, `duration_min`, and either `task_id` or a free-form `label` |
+| `routines` | A named daily checklist                                                   |
+| `habits`   | Something ticked per day. `routine_id` set = a step of that routine; null = a standalone habit with `target_per_week` |
+| `checks`   | One habit ticked on one date. Unticking soft-deletes it                   |
+
+`push_subscriptions` (one row per device that wants push) is not part of the
+sync engine; `push.ts` upserts it directly.
+
+There are no foreign keys between synced tables, on purpose: rows can arrive in
+any order and deletes are soft. The client hides orphans (for example a block
+whose task is gone).
+
+Definitions used across the UI:
+
+- **Inbox** = open tasks with no area.
+- **Backlog** = open tasks with no scheduled date and no due date.
+- **Planned for a day** = scheduled that day, or due that day with no scheduled
+  date. **Overdue** (shown on today only) = scheduled or due before today.
+  See `partitionDay` in `src/lib/day.ts`.
+
+## Store (`src/lib/store.ts`)
+
+One Zustand store holds `data` (a record per table, keyed by id), `dirty`
+(`"table:id"` keys not yet pushed), `cursors` (per-table pull position),
+`owner` (user id the cache belongs to), `settings` (per device) and sync status.
+It is written to `localStorage` 200 ms after any change and on `pagehide`.
+
+`put(table, row)` is the only primitive write: it stamps `updated_at`, stores
+the row and marks it dirty. `patch` and `remove` build on it. Everything else
+(`addTask`, `toggleTask`, `blockTask`, `capture`, `toggleCheck`, `reorderTask`,
+`logFocus`, `deleteTask`…) is a plain exported function in the same file, so it
+can be unit-tested without React.
+
+UI state that should not persist (current view, open dialogs, viewed date)
+lives in a second store in `src/lib/ui.ts`, with the shared hooks `useTasks`,
+`useAreas`, `useToday`, `useNowMinutes`.
+
+## Sync (`src/lib/sync.ts`, `merge.ts`)
+
+`startSync(userId)` runs on sign-in. `syncNow()` does **pull then push**:
+
+- **Pull:** per table, select rows with `synced_at` greater than the stored
+  cursor, 1000 at a time, and merge them. The cursor is the largest `synced_at`
+  seen. `synced_at` is set by a database trigger, so a device with a wrong
+  clock cannot hide its rows from others.
+- **Push:** upsert every dirty row (500 per request, parents first). A row
+  edited again mid-request stays dirty.
+- **Realtime:** a Supabase channel delivers other devices' changes as they
+  happen. These merge but do **not** move the cursor, so rows written while
+  this device was offline are still fetched by the next pull.
+- **Triggers:** a push runs 400 ms after a local change; a full sync runs on
+  window focus, on coming back online, and when the tab becomes visible.
+
+**Conflicts** are resolved per row by latest `updated_at`, in two places: the
+client (`pickNewer`) and the `tempo_touch` database trigger, which ignores an
+update older than the stored row.
+
+**Accounts:** every row is limited to its owner by Row Level Security. If the
+signed-in user differs from the cache's `owner`, the cache is cleared before
+anything is pushed. Data captured in local-only mode has no owner and is
+uploaded on first sign-in.
+
+### Adding a table
+
+1. Add the interface, the `Tables` entry and the name in `TABLES` (`types.ts`).
+   Add it to `emptyData()`.
+2. Write `supabase/migrations/000N_….sql`: same shared columns, the
+   `tempo_touch` trigger, the `(user_id, synced_at)` index, RLS "owner only",
+   and `alter publication supabase_realtime add table`.
+3. Add actions in `store.ts` and tests in `src/lib/__tests__/store.test.ts`.
+
+For a new **column**: add it to the type and a migration, give it a default in
+the `add…` action, and backfill old cached rows in `load()` (see `spent_min`).
+
+## Features
+
+### Quick capture (`parse.ts`)
+
+A rule-based parser, not AI. It splits the line into words and, left to right,
+removes tokens it recognises; what is left is the title.
+
+| Token                                   | Sets                                    |
+| --------------------------------------- | --------------------------------------- |
+| `#work`                                 | Area (prefix of an area name)           |
+| `today`, `tomorrow`/`tmr`, `mon`…`sunday`, `next week`, `in 3 days`, `2027-01-04` | `scheduled_date` |
+| `due <date>`                            | `due_date`                              |
+| `at 14:30`, `at 3pm`, `at 9`            | `start_min` → also creates a time block |
+| `30m`, `1h`, `1.5h`, `1h30m`, `30 minutes`, `an hour`, `half an hour` | `estimate_min` (and the block length); a `for` just before it is dropped |
+| `p1`, `p2`, `p3`                        | Priority high → low                     |
+| `daily`, `weekly`, `monthly`, `every day/weekday/week/month` | `recurrence`       |
+| `POD-123`                               | `jira_key` (kept in the title)          |
+| `https://…/browse/POD-123`              | `jira_key` + `jira_url` (removed from title) |
+
+`capture()` in `store.ts` turns the result into a task. Captured on the Today
+view, an undated task is scheduled for the day being viewed; the active area
+filter becomes its area. `QuickCapture.tsx` shows the parse live as chips.
+
+**Voice** (`speech.ts`): the mic button uses the browser's speech recognition
+(`SpeechRecognition` / `webkitSpeechRecognition`) and is hidden where that does
+not exist. The transcript goes through `normalizeSpeech` (drops the trailing
+full stop, `3 PM` → `3pm`, `hashtag work` → `#work`, `priority one` → `p1`) and
+is placed in the capture box to check; nothing is saved until Enter. Audio is
+handled by the browser's own speech service, not by Tempo.
+
+To add a token: extend `parseCapture`, add a row to the `it.each` tables in
+`parse.test.ts`, and update the table in the README.
+
+### Timeline (`Timeline.tsx`, `layout.ts`)
+
+A 24-hour column, 52 px per hour. Blocks are absolutely positioned from
+`start_min` and `duration_min`. Dragging uses pointer events with pointer
+capture: the body moves, the bottom 8 px resizes, both snap to 15 minutes and
+are written once on release. A press without movement opens the block editor.
+Overlapping blocks are placed side by side by `assignColumns`. Tasks are added
+by dropping a row on the timeline (HTML drag and drop), the row's **Block**
+button, or **Auto-block** in Plan day; the last two use `nextFreeSlot`, which
+starts from now on today and 09:00 on other days.
+
+### Recurring tasks (`recurrence.ts`)
+
+Completing a repeating task creates a copy dated at the next occurrence after
+today, then clears `recurrence` on the completed one so reopening it cannot
+create duplicates.
+
+### Routines and habits (`habits.ts`, `DayHabits.tsx`, `HabitsView.tsx`)
+
+Both are `habits` rows; a routine step just has a `routine_id`. Ticking writes
+a `checks` row for that habit and date. Streaks count days for an every-day
+habit and weeks for an "N× a week" habit; the current day or week never breaks
+a streak until it is over.
+
+### Focus timer (`focus.ts`, `FocusBar.tsx`)
+
+One session at a time, stored in `localStorage` (`tempo:focus`) so it survives
+a reload. Stopping, or reaching zero, adds the whole minutes worked to the
+task's `spent_min`.
+
+### Reminders (`reminders.ts`, `useReminders.ts`, `push.ts`, `sw.js`)
+
+`dueReminders` is a pure function: given blocks, the time and what has already
+fired today, it returns what to show. Two delivery paths use the same rules:
+
+- **App open:** `useReminders` checks every 20 s and calls `notify()`.
+- **App closed:** the device stores a push subscription with its time zone and
+  reminder times; the `send-reminders` Edge Function, run every minute by
+  `pg_cron`, sends Web Push; `sw.js` shows it. A device with an active push
+  subscription skips the in-app path so nothing is shown twice.
+
+### PWA (`public/sw.js`, `manifest.webmanifest`)
+
+The service worker is registered only in production builds. Pages are fetched
+network-first with a cached fallback; hashed assets are cache-first. Data is
+never cached by the service worker.
+
+## Testing
+
+- **Unit (Vitest):** everything in `src/lib`. The store runs under Node with
+  no `localStorage`; it falls back to in-memory state. Reset between tests with
+  `useStore.getState().reset(null)`.
+- **Browser (Playwright):** `e2e/*.spec.ts`, against a dev server on port 5199
+  in local-only mode, so no backend is needed. `mobile.spec.ts` runs at phone
+  size. Use `page.clock` to control time (focus timer, reminders, "now" line).
+  Wait for the debounced save before `page.reload()` (see `today.spec.ts`).
+- Sync has unit tests for merging only. There is no automated test against
+  Supabase yet.

@@ -1,0 +1,102 @@
+import { useMemo } from 'react'
+import { checkedDates, streak, weekCount } from '../lib/habits'
+import { live, toggleCheck, useStore } from '../lib/store'
+import type { Habit } from '../lib/types'
+import { useToday } from '../lib/ui'
+
+function HabitRow({ habit, date, showStreak }: { habit: Habit; date: string; showStreak: boolean }) {
+  const checks = useStore((s) => s.data.checks)
+  const today = useToday()
+  const dates = useMemo(() => checkedDates(live(checks), habit.id), [checks, habit.id])
+  const done = dates.has(date)
+  const s = streak(habit, dates, today)
+  return (
+    <div className="flex items-center gap-3 border-b border-zinc-100 px-3 py-2 last:border-b-0 dark:border-zinc-800" data-testid="habit-row">
+      <button
+        role="checkbox"
+        aria-checked={done}
+        aria-label={habit.name}
+        onClick={() => toggleCheck(habit.id, date)}
+        className={`flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md border-2 text-[11px] leading-none ${
+          done ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-zinc-300 hover:border-emerald-500 dark:border-zinc-600'
+        }`}
+      >
+        {done ? '✓' : ''}
+      </button>
+      <span className={`min-w-0 flex-1 truncate text-sm ${done ? 'text-zinc-400 line-through' : ''}`}>{habit.name}</span>
+      {showStreak && habit.target_per_week < 7 && (
+        <span className="chip">
+          {weekCount(dates, today)}/{habit.target_per_week} this week
+        </span>
+      )}
+      {showStreak && s.count > 0 && (
+        <span className="chip" title="Streak">
+          🔥 {s.count}
+          {s.unit}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** A day's routines and habits, shown above the task list. Renders nothing until some exist. */
+export function DayHabits({ date }: { date: string }) {
+  const routinesTable = useStore((s) => s.data.routines)
+  const habitsTable = useStore((s) => s.data.habits)
+  const checks = useStore((s) => s.data.checks)
+
+  const habits = useMemo(
+    () =>
+      live(habitsTable)
+        .filter((h) => !h.archived)
+        .sort((a, b) => a.sort - b.sort),
+    [habitsTable],
+  )
+  const routines = useMemo(
+    () =>
+      live(routinesTable)
+        .filter((r) => !r.archived)
+        .sort((a, b) => a.sort - b.sort),
+    [routinesTable],
+  )
+  const ticked = useMemo(
+    () => new Set(live(checks).filter((c) => c.date === date).map((c) => c.habit_id)),
+    [checks, date],
+  )
+  const standalone = habits.filter((h) => !h.routine_id || !routines.some((r) => r.id === h.routine_id))
+  if (!habits.length) return null
+
+  return (
+    <div className="mb-5 space-y-3" data-testid="day-habits">
+      {routines.map((r) => {
+        const items = habits.filter((h) => h.routine_id === r.id)
+        if (!items.length) return null
+        const done = items.filter((h) => ticked.has(h.id)).length
+        return (
+          <details key={r.id} open={done < items.length}>
+            <summary className="section-title !mt-0 cursor-pointer">
+              {r.name} · {done}/{items.length}
+            </summary>
+            <div className="card">
+              {items.map((h) => (
+                <HabitRow key={h.id} habit={h} date={date} showStreak={false} />
+              ))}
+            </div>
+          </details>
+        )
+      })}
+      {standalone.length > 0 && (
+        <div>
+          <div className="section-title !mt-0">
+            Habits · {standalone.filter((h) => ticked.has(h.id)).length}/{standalone.length}
+          </div>
+          <div className="card">
+            {standalone.map((h) => (
+              <HabitRow key={h.id} habit={h} date={date} showStreak />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

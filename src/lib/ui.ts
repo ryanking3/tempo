@@ -4,7 +4,7 @@ import { nowMinutes, todayISO } from './dates'
 import { live, useStore } from './store'
 import type { Area, Task } from './types'
 
-export type View = 'today' | 'inbox' | 'upcoming' | 'areas' | 'settings'
+export type View = 'today' | 'inbox' | 'upcoming' | 'habits' | 'areas' | 'settings'
 
 interface UiState {
   view: View
@@ -12,10 +12,12 @@ interface UiState {
   date: string | null
   editingTaskId: string | null
   planning: boolean
+  reviewing: boolean
   setView: (v: View) => void
   setDate: (d: string | null) => void
   editTask: (id: string | null) => void
   setPlanning: (p: boolean) => void
+  setReviewing: (r: boolean) => void
 }
 
 export const useUi = create<UiState>()((set) => ({
@@ -23,10 +25,12 @@ export const useUi = create<UiState>()((set) => ({
   date: null,
   editingTaskId: null,
   planning: false,
+  reviewing: false,
   setView: (view) => set({ view }),
   setDate: (date) => set({ date }),
   editTask: (editingTaskId) => set({ editingTaskId }),
   setPlanning: (planning) => set({ planning }),
+  setReviewing: (reviewing) => set({ reviewing }),
 }))
 
 /** Current local date, re-evaluated every minute so the app rolls over at midnight. */

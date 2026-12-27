@@ -42,6 +42,8 @@ export interface Task extends Base {
   recurrence: Recurrence | null
   sort: number
   created_at: string
+  /** Minutes logged by the focus timer. */
+  spent_min: number
 }
 
 export interface Block extends Base {
@@ -53,21 +55,48 @@ export interface Block extends Base {
   label: string
 }
 
+/** A named checklist that resets every day (morning, evening…). Its items are habits. */
+export interface Routine extends Base {
+  name: string
+  sort: number
+  archived: boolean
+}
+
+/** Something to tick off on a day: a standalone habit, or an item of a routine. */
+export interface Habit extends Base {
+  name: string
+  routine_id: string | null
+  /** Days per week to count as on track; 7 means every day. */
+  target_per_week: number
+  sort: number
+  archived: boolean
+}
+
+/** One habit ticked on one day. Unticking soft-deletes the row. */
+export interface Check extends Base {
+  habit_id: string
+  date: string
+}
+
 export interface Tables {
   areas: Area
   projects: Project
   tasks: Task
   blocks: Block
+  routines: Routine
+  habits: Habit
+  checks: Check
 }
 
 export type TableName = keyof Tables
 
 /** Push order: parents before children. */
-export const TABLES: TableName[] = ['areas', 'projects', 'tasks', 'blocks']
+export const TABLES: TableName[] = ['areas', 'projects', 'tasks', 'blocks', 'routines', 'habits', 'checks']
 
 export type Data = { [K in TableName]: Record<string, Tables[K]> }
 
-export const emptyData = (): Data => ({ areas: {}, projects: {}, tasks: {}, blocks: {} })
+export const emptyData = (): Data =>
+  ({ areas: {}, projects: {}, tasks: {}, blocks: {}, routines: {}, habits: {}, checks: {} })
 
 export const AREA_COLORS = [
   '#6366f1',

@@ -1,0 +1,132 @@
+# Tempo — contributor guide
+
+Read this first in any session. It is written so work can continue from this
+folder with no earlier conversation. Deeper detail:
+
+- [PRD.md](PRD.md) — what the product is, decisions, roadmap
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — data model, sync engine, how each feature works
+- [docs/SETUP.md](docs/SETUP.md) — Supabase, push reminders, hosting, installing on devices
+
+## What it is
+
+Tempo is a personal daily planner (work + life) for one person, with separate
+accounts possible for others. It is a React PWA installed on Mac and iPhone.
+There is no native app and no App Store build (decided: no paid Apple account).
+
+It runs in two modes, chosen by environment variables at build time:
+
+- **Local-only** (no `VITE_SUPABASE_*`): no sign-in, data in `localStorage`. This
+  is what `npm run dev` and all tests use.
+- **Synced** (`VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` set): email-code
+  sign-in, offline-first sync through Supabase.
+
+## Working here
+
+Start Claude Code **in this folder** (`~/personaldev/daily-organiser`), not in a
+work repo: a session started elsewhere inherits that repo's hooks and can be
+blocked from pushing.
+
+- **Git identity:** this repo's local config commits as `Ryan King` with the
+  GitHub noreply address of the personal account. Do not change it to a work
+  address.
+- **GitHub:** remote is `https://github.com/ryanking3/tempo` (private). The
+  repo-local credential helper reads the `ryanking3` token from `gh`, so
+  `git push` works while the work account stays the active `gh` account. For
+  `gh` commands against this repo, prefix them:
+  `GH_TOKEN=$(gh auth token --user ryanking3) gh …`. Do not run `gh auth switch`.
+- **Never commit** `.env.local` or any key. The Supabase anon key and VAPID
+  public key are public by design; the service-role key and VAPID private key
+  are secrets and live only in Supabase function secrets.
+- Commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`…).
+  Commit or push only when asked.
+
+## Commands
+
+Requires Node 24.
+
+| Command             | Does                                                    |
+| ------------------- | ------------------------------------------------------- |
+| `npm run dev`       | Dev server, local-only mode unless `.env.local` is set   |
+| `npm run typecheck` | `tsc -b`                                                |
+| `npm run lint`      | oxlint                                                  |
+| `npm test`          | Vitest unit tests (`src/**/__tests__/*.test.ts`)        |
+| `npm run test:e2e`  | Playwright, desktop + phone viewport, local-only mode   |
+| `npm run build`     | Typecheck + production build to `dist/`                 |
+
+**Done means verified.** Before saying a change works, run `typecheck`, `lint`,
+`npm test` and, for anything visible, `npm run test:e2e`. Say which you ran.
+First e2e run on a machine may need `npx playwright install chromium`.
+
+## Layout
+
+```
+src/lib/          Logic with no React: the part that carries the tests
+  types.ts        Row types, TABLES list (sync order)
+  store.ts        Zustand store: data, dirty queue, settings, all write actions
+  sync.ts         Pull/push/realtime against Supabase
+  merge.ts        Last-write-wins merge, pull cursor
+  parse.ts        Quick-capture parser (rule-based, not AI)
+  speech.ts       Voice input: browser speech recognition, dictation clean-up
+  day.ts          Which tasks belong to a day (planned / overdue / done)
+  layout.ts       Timeline maths: snapping, overlap columns, next free slot
+  recurrence.ts   Next date for a repeating task
+  habits.ts       Streaks, week counts
+  reminders.ts    Which reminders are due now
+  focus.ts        Focus-timer session store
+  notify.ts, push.ts, useReminders.ts   Notifications
+  ui.ts           UI state store (view, date, open dialogs) and shared hooks
+src/components/   Timeline, TaskRow, editors, dialogs, FocusBar, DayHabits
+src/views/        One file per nav destination
+public/sw.js      Service worker: offline shell, push
+supabase/migrations/   SQL, run in order
+supabase/functions/send-reminders/   Push sender (Deno)
+e2e/              Playwright specs
+```
+
+## Rules that keep it working
+
+- **All writes go through the store** (`put` / `patch` / `remove`, or an action
+  in `store.ts`). They stamp `updated_at` and queue the row for sync. Never
+  mutate `data` directly and never call Supabase from a component.
+- **Deletes are soft** (`deleted: true`). Read lists with `live(table)`.
+- **Dates are local calendar strings** (`YYYY-MM-DD`) and times are minutes
+  from local midnight. Use `src/lib/dates.ts`; never `toISOString()` for a day.
+- **Adding a synced table or column** needs all of: the type and `TABLES` in
+  `types.ts`, `emptyData()`, a new numbered migration (same columns, trigger,
+  RLS and realtime as the others), and a default in `load()` in `store.ts` for
+  rows saved before the column existed. See ARCHITECTURE → "Adding a table".
+- **Settings in `store.ts` are per device** and never sync.
+- **Logic goes in `src/lib` with a unit test**; components stay thin. Tests
+  import production code, use `it.each` for tables of cases, and never
+  re-implement the function under test.
+- **Component files export only components** (oxlint enforces it); shared
+  helpers go in `src/lib`.
+- TypeScript is `erasableSyntaxOnly`: no enums, no constructor parameter
+  properties.
+- Styling is Tailwind v4. Shared classes (`btn`, `input`, `card`, `chip`,
+  `label`, `section-title`) are in `src/index.css`. Every new screen must work
+  at phone width and in dark mode.
+- New interactive elements get an accessible name; tests find things by role
+  and label, with `data-testid` only for containers (`task-row`, `block`,
+  `timeline`, `focus-bar`, `habit-row`…).
+
+## Status
+
+Built and covered by tests: quick capture (typed or by voice), inbox, Today with time-block
+timeline, plan day, day review, upcoming, areas/projects, recurring tasks,
+subtasks, Jira link, routines, habits with streaks, focus timer, drag to
+reorder, reminders while the app is open, JSON export, PWA shell.
+
+Written but **never run against a real backend**: Supabase sync (`sync.ts`,
+migrations), sign-in, push reminders to a closed app (`push.ts`,
+`send-reminders`). Treat the first real run as a test and expect fixes.
+
+Not built: calendar overlay, weekly stats, Jira API sync, Mac menu-bar shell,
+AI capture. Known gaps: reordering and dragging a task onto the timeline use
+mouse drag (on a phone use the Block button); touch-dragging blocks and the
+voice button are untested on a real iPhone (the keyboard's dictation key works
+in the capture box regardless).
+
+Next steps are in [docs/SETUP.md](docs/SETUP.md): create the Supabase project,
+run both migrations, add `.env.local`, deploy to an HTTPS host, install on the
+phone, then set up push.

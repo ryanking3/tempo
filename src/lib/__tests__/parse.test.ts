@@ -72,6 +72,32 @@ describe('parseCapture', () => {
   })
 
   it.each([
+    ['30 minutes', 30],
+    ['45 mins', 45],
+    ['2 hours', 120],
+    ['1.5 hours', 90],
+    ['an hour', 60],
+    ['half an hour', 30],
+  ])('spoken estimate "%s" -> %i minutes', (token, estimate_min) => {
+    expect(parse(`Thing ${token}`)).toMatchObject({ title: 'Thing', estimate_min })
+  })
+
+  it('drops the "for" in front of a duration', () => {
+    expect(parse('Gym tomorrow at 6pm for 1 hour')).toMatchObject({
+      title: 'Gym',
+      estimate_min: 60,
+      start_min: 1080,
+      scheduled_date: '2026-12-28',
+    })
+    expect(parse('Gym for 45m')).toMatchObject({ title: 'Gym', estimate_min: 45 })
+  })
+
+  it('leaves a number that is not a duration alone', () => {
+    expect(parse('Buy 2 glasses')).toMatchObject({ title: 'Buy 2 glasses', estimate_min: null })
+    expect(parse('Wait a minute')).toMatchObject({ title: 'Wait', estimate_min: 1 })
+  })
+
+  it.each([
     ['at 14:30', 870],
     ['at 3pm', 900],
     ['at 9', 540],

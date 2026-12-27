@@ -6,10 +6,14 @@ import { nextDateAfter } from './recurrence'
 import {
   AREA_COLORS,
   emptyData,
+  TABLES,
   type Area,
   type Block,
+  type Check,
   type Data,
+  type Habit,
   type Project,
+  type Routine,
   type TableName,
   type Tables,
   type Task,
@@ -21,6 +25,17 @@ export interface Settings {
   jiraBaseUrl: string
   /** Area id the lists are filtered to, or null for all. */
   areaFilter: string | null
+  /** Notifications for time blocks and the daily nudges, on this device. */
+  reminders: boolean
+  /** Minutes before a block starts to notify. */
+  leadMin: number
+  /** Minutes from midnight for the "plan your day" and "review your day" nudges. */
+  morningMin: number
+  eveningMin: number
+  /** True when this device has a server push subscription (reminders arrive with the app closed). */
+  pushActive: boolean
+  /** Default focus session length in minutes. */
+  focusMin: number
 }
 
 export type SyncStatus = 'local' | 'idle' | 'syncing' | 'offline' | 'error'
@@ -45,19 +60,24 @@ interface State extends Persisted {
   reset: (owner: string | null) => void
 }
 
-const emptyCursors = (): Record<TableName, string | null> => ({
-  areas: null,
-  projects: null,
-  tasks: null,
-  blocks: null,
-})
+const emptyCursors = () =>
+  Object.fromEntries(TABLES.map((t) => [t, null])) as Record<TableName, string | null>
 
 const defaults = (): Persisted => ({
   data: emptyData(),
   dirty: [],
   cursors: emptyCursors(),
   owner: null,
-  settings: { jiraBaseUrl: '', areaFilter: null },
+  settings: {
+    jiraBaseUrl: '',
+    areaFilter: null,
+    reminders: false,
+    leadMin: 5,
+    morningMin: 8 * 60,
+    eveningMin: 18 * 60,
+    pushActive: false,
+    focusMin: 25,
+  },
 })
 
 function load(): Persisted {
@@ -66,6 +86,8 @@ function load(): Persisted {
     if (!raw) return defaults()
     const p = JSON.parse(raw) as Partial<Persisted>
     const d = defaults()
+    // Rows saved before a column existed get its default.
+    for (const t of Object.values(p.data?.tasks ?? {})) t.spent_min ??= 0
     return {
       data: { ...d.data, ...p.data },
       dirty: p.dirty ?? [],
@@ -175,6 +197,7 @@ export function addTask(fields: Partial<Task> & { title: string }): Task {
     recurrence: null,
     sort: Date.now(),
     created_at: new Date().toISOString(),
+    spent_min: 0,
     ...fields,
   }
   useStore.getState().put('tasks', task)
@@ -285,6 +308,63 @@ export function blockTask(taskId: string, date: string, startMin?: number): Bloc
     return existing
   }
   return addBlock({ date, start_min: start, duration_min: duration, task_id: taskId, label: '' })
+}
+
+/** Moves a task directly before or after another in manual order. */
+export function reorderTask(id: string, targetId: string, after: boolean, ordered: Task[]): void {
+  if (id === targetId) return
+  const list = ordered.filter((t) => t.id !== id)
+  const i = list.findIndex((t) => t.id === targetId)
+  if (i === -1) return
+  const prev = after ? list[i] : list[i - 1]
+  const next = after ? list[i + 1] : list[i]
+  const sort =
+    prev && next ? (prev.sort + next.sort) / 2 : prev ? prev.sort + 1000 : next ? next.sort - 1000 : Date.now()
+  useStore.getState().patch('tasks', id, { sort })
+}
+
+/** Adds focus-timer minutes to a task. */
+export function logFocus(taskId: string, minutes: number): void {
+  const { data, patch } = useStore.getState()
+  const task = data.tasks[taskId]
+  if (task && minutes > 0) patch('tasks', taskId, { spent_min: (task.spent_min ?? 0) + minutes })
+}
+
+export function addRoutine(name: string): Routine {
+  const routine: Routine = { ...base(), name, sort: Date.now(), archived: false }
+  useStore.getState().put('routines', routine)
+  return routine
+}
+
+export function addHabit(name: string, routine_id: string | null = null, target_per_week = 7): Habit {
+  const habit: Habit = { ...base(), name, routine_id, target_per_week, sort: Date.now(), archived: false }
+  useStore.getState().put('habits', habit)
+  return habit
+}
+
+/** Ticks or unticks a habit for a day. */
+export function toggleCheck(habit_id: string, date: string): void {
+  const { data, put, remove } = useStore.getState()
+  const existing = live(data.checks).filter((c) => c.habit_id === habit_id && c.date === date)
+  if (existing.length) {
+    // Two devices can each have created a row for the same day; clear them all.
+    for (const c of existing) remove('checks', c.id)
+  } else {
+    const check: Check = { ...base(), habit_id, date }
+    put('checks', check)
+  }
+}
+
+export function deleteHabit(id: string): void {
+  const { data, remove } = useStore.getState()
+  remove('habits', id)
+  for (const c of live(data.checks)) if (c.habit_id === id) remove('checks', c.id)
+}
+
+export function deleteRoutine(id: string): void {
+  const { data, remove } = useStore.getState()
+  remove('routines', id)
+  for (const h of live(data.habits)) if (h.routine_id === id) deleteHabit(h.id)
 }
 
 export function seedIfEmpty(): void {

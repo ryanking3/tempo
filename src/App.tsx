@@ -1,14 +1,18 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useMemo, useState } from 'react'
+import { FocusBar } from './components/FocusBar'
 import { PlanDay } from './components/PlanDay'
 import { QuickCapture } from './components/QuickCapture'
+import { ReviewDay } from './components/ReviewDay'
 import { SignIn } from './components/SignIn'
 import { TaskEditor } from './components/TaskEditor'
 import { seedIfEmpty, useStore } from './lib/store'
 import { supabase } from './lib/supabase'
 import { startSync, stopSync } from './lib/sync'
 import { useAreas, useTasks, useUi, type View } from './lib/ui'
+import { useReminders } from './lib/useReminders'
 import { AreasView } from './views/AreasView'
+import { HabitsView } from './views/HabitsView'
 import { InboxView } from './views/InboxView'
 import { SettingsView } from './views/SettingsView'
 import { TodayView } from './views/TodayView'
@@ -18,6 +22,7 @@ const NAV: { view: View; label: string; icon: string }[] = [
   { view: 'today', label: 'Today', icon: '☀' },
   { view: 'inbox', label: 'Inbox', icon: '⬇' },
   { view: 'upcoming', label: 'Upcoming', icon: '▦' },
+  { view: 'habits', label: 'Habits', icon: '✓' },
   { view: 'areas', label: 'Areas', icon: '◫' },
   { view: 'settings', label: 'Settings', icon: '⚙' },
 ]
@@ -75,7 +80,8 @@ function AreaFilter() {
 }
 
 function Shell({ email }: { email: string | null }) {
-  const { view, setView, editingTaskId, editTask, planning, setPlanning } = useUi()
+  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing } = useUi()
+  useReminders()
   const status = useStore((s) => s.syncStatus)
   const allTasks = useTasks({ ignoreFilter: true })
   const inboxCount = useMemo(() => allTasks.filter((t) => !t.done && !t.area_id).length, [allTasks])
@@ -119,16 +125,19 @@ function Shell({ email }: { email: string | null }) {
           style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
         >
           <QuickCapture />
-          {view !== 'settings' && view !== 'inbox' && <AreaFilter />}
+          {view !== 'settings' && view !== 'inbox' && view !== 'habits' && <AreaFilter />}
         </header>
 
         <main className={`min-h-0 flex-1 p-4 ${view === 'today' ? '' : 'overflow-y-auto'}`}>
           {view === 'today' && <TodayView />}
           {view === 'inbox' && <InboxView />}
           {view === 'upcoming' && <UpcomingView />}
+          {view === 'habits' && <HabitsView />}
           {view === 'areas' && <AreasView />}
           {view === 'settings' && <SettingsView email={email} />}
         </main>
+
+        <FocusBar />
 
         <nav
           className="flex border-t border-zinc-200 bg-white md:hidden dark:border-zinc-800 dark:bg-zinc-900"
@@ -140,6 +149,7 @@ function Shell({ email }: { email: string | null }) {
 
       {editingTaskId && <TaskEditor id={editingTaskId} onClose={() => editTask(null)} />}
       {planning && <PlanDay onClose={() => setPlanning(false)} />}
+      {reviewing && <ReviewDay onClose={() => setReviewing(false)} />}
     </div>
   )
 }

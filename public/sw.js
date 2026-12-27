@@ -50,3 +50,31 @@ self.addEventListener('fetch', (event) => {
     ),
   )
 })
+
+// Server push (sent by the `send-reminders` Supabase function).
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = { title: 'Tempo', body: event.data ? event.data.text() : '' }
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Tempo', {
+      body: data.body || '',
+      tag: data.tag,
+      icon: '/icon-192.png',
+    }),
+  )
+})
+
+// Tapping a notification focuses the open app, or opens it.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      const open = clients.find((c) => 'focus' in c)
+      return open ? open.focus() : self.clients.openWindow('/')
+    }),
+  )
+})

@@ -59,6 +59,25 @@ const parseEstimate = (w: string): number | null => {
   return min > 0 ? min : null
 }
 
+const UNIT_MIN: Record<string, number> = {
+  m: 1, min: 1, mins: 1, minute: 1, minutes: 1,
+  h: 60, hr: 60, hrs: 60, hour: 60, hours: 60,
+}
+
+/** Spoken durations: `30 minutes`, `2 hours`, `an hour`, `half an hour`. */
+const parseSpokenEstimate = (words: string[], i: number): { min: number; used: number } | null => {
+  const w = words[i].toLowerCase()
+  const next = words[i + 1]?.toLowerCase()
+  if (w === 'half' && (next === 'an' || next === 'a') && words[i + 2]?.toLowerCase() === 'hour') {
+    return { min: 30, used: 3 }
+  }
+  if (!next || !(next in UNIT_MIN)) return null
+  const amount = w === 'an' || w === 'a' ? 1 : /^\d+(\.\d+)?$/.test(w) ? Number(w) : null
+  if (amount === null) return null
+  const min = Math.round(amount * UNIT_MIN[next])
+  return min > 0 ? { min, used: 2 } : null
+}
+
 const parseClock = (w: string): number | null => {
   const m = /^(\d{1,2})(?::(\d{2}))?(am|pm)?$/i.exec(w)
   if (!m) return null
@@ -90,7 +109,8 @@ const parseRecurrence = (words: string[], i: number): { rule: Recurrence; used: 
 /**
  * Parses a quick-capture line. Recognised tokens are removed from the title:
  * `#area`, `p1`..`p3`, dates (`today`, `tomorrow`, `fri`, `next week`, `in 3 days`,
- * `2027-01-04`), `due <date>`, `at 14:30` / `at 3pm`, estimates (`30m`, `1h30m`),
+ * `2027-01-04`), `due <date>`, `at 14:30` / `at 3pm`, estimates (`30m`, `1h30m`,
+ * `30 minutes`, `an hour`),
  * recurrence (`daily`, `every weekday`), Jira keys and browse URLs.
  */
 export function parseCapture(text: string, areas: Area[], today: string): Parsed {
@@ -171,9 +191,13 @@ export function parseCapture(text: string, areas: Area[], today: string): Parsed
       continue
     }
 
-    const est = parseEstimate(w)
+    const spoken = parseSpokenEstimate(words, i)
+    const est = spoken?.min ?? parseEstimate(w)
     if (est !== null) {
       out.estimate_min = est
+      // "Gym for 1 hour": the "for" belongs to the duration, not the title.
+      if (title.at(-1)?.toLowerCase() === 'for') title.pop()
+      i += (spoken?.used ?? 1) - 1
       continue
     }
 
