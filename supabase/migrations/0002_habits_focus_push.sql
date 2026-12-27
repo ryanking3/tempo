@@ -53,6 +53,8 @@ begin
       'create policy "owner only" on public.%I for all to authenticated
          using ((select auth.uid()) = user_id)
          with check ((select auth.uid()) = user_id)', t);
+    -- Signed-in users only; there is no access for the anonymous role.
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
     execute format('alter publication supabase_realtime add table public.%I', t);
   end loop;
 end
@@ -78,3 +80,5 @@ alter table public.push_subscriptions enable row level security;
 create policy "owner only" on public.push_subscriptions for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
