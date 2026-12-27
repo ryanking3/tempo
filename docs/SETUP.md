@@ -7,8 +7,12 @@ each as you go.
 ## 1. Supabase (accounts and sync)
 
 1. Create a project at [supabase.com](https://supabase.com) (free tier).
-2. SQL Editor: run `supabase/migrations/0001_init.sql`, then
-   `0002_habits_focus_push.sql`.
+2. Create the tables, one of two ways (not both):
+   - **GitHub integration** (Project Settings → Integrations → GitHub): pick
+     the repo, working directory `.`, deploy to production on, branch `main`.
+     Each push to `main` then applies new files in `supabase/migrations/`.
+   - **By hand:** SQL Editor, run `supabase/migrations/0001_init.sql`, then
+     `0002_habits_focus_push.sql`.
 3. Authentication → Sign In / Providers: turn **off** "Allow new users to sign
    up". Add each person under Authentication → Users → Add user. That list is
    the allowlist; the app only signs in existing users.

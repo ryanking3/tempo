@@ -1,0 +1,6 @@
+# Supabase project config, read by the Supabase CLI and the GitHub integration.
+project_id = "tempo"
+
+# Called by pg_cron with a shared secret (CRON_SECRET), not a user session.
+[functions.send-reminders]
+verify_jwt = false
