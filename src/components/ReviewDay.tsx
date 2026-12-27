@@ -69,21 +69,23 @@ export function ReviewDay({ onClose }: { onClose: () => void }) {
       {left.length ? (
         <div className="card">
           {left.map((t) => (
-            <div key={t.id} className="flex flex-wrap items-center gap-1.5 border-b border-zinc-100 px-3 py-2 last:border-b-0 dark:border-zinc-800">
-              <span className="min-w-32 flex-1 truncate text-sm">{t.title}</span>
-              <button className="btn px-2 py-1 text-xs" onClick={() => toggleTask(t.id)}>
+            <div key={t.id} className="flex flex-col gap-1 border-b border-zinc-100 px-3 py-2 last:border-b-0 sm:flex-row sm:items-center sm:gap-1.5 dark:border-zinc-800">
+              <span className="min-w-0 flex-1 truncate text-sm">{t.title}</span>
+              <div className="flex shrink-0 items-center justify-end gap-1.5">
+              <button className="btn btn-ghost px-2 py-1 text-xs text-zinc-500" onClick={() => toggleTask(t.id)}>
                 Done
               </button>
-              <button className="btn px-2 py-1 text-xs" onClick={() => patch('tasks', t.id, { scheduled_date: next })}>
-                → {nextLabel}
-              </button>
               <button
-                className="btn px-2 py-1 text-xs"
+                className="btn btn-ghost px-2 py-1 text-xs text-zinc-500"
                 title="Remove the date; it stays in its area"
                 onClick={() => patch('tasks', t.id, { scheduled_date: null })}
               >
                 Backlog
               </button>
+              <button className="btn px-2 py-1 text-xs" onClick={() => patch('tasks', t.id, { scheduled_date: next })}>
+                → {nextLabel}
+              </button>
+              </div>
             </div>
           ))}
         </div>

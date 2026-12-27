@@ -27,7 +27,8 @@ export function FocusBar() {
   }, [session, stop])
 
   if (!session) return null
-  const left = remainingMs(session, now)
+  // Never show more than the session length: `now` can lag a frame behind a new session.
+  const left = remainingMs(session, Math.max(now, session.startedAt))
   const progress = 1 - left / (session.durationMin * 60_000)
 
   return (

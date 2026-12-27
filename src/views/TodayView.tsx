@@ -79,69 +79,83 @@ export function TodayView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-1">
-        <button className="btn btn-ghost h-9 w-9 px-0" onClick={() => go(addDays(date, -1))} aria-label="Previous day">
-          <Icon name="chevron-left" />
-        </button>
-        <div className="min-w-0 px-1">
-          <h1 className="truncate text-xl leading-tight font-semibold">{formatDay(date, today)}</h1>
-          <div className="truncate text-xs text-zinc-500">{formatShortDate(date)}</div>
-        </div>
-        <button className="btn btn-ghost h-9 w-9 px-0" onClick={() => go(addDays(date, 1))} aria-label="Next day">
-          <Icon name="chevron-right" />
-        </button>
-        {date !== today && (
-          <button className="btn ml-1 px-2 py-1 text-xs" onClick={() => setDate(null)}>
-            Today
+      {/* One row on a wide window; on a phone the day and view switch sit above the summary and actions. */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-5">
+        <div className="flex items-center gap-1">
+          <button className="btn btn-ghost h-9 w-9 px-0" onClick={() => go(addDays(date, -1))} aria-label="Previous day">
+            <Icon name="chevron-left" />
           </button>
-        )}
-        <span className="flex-1" />
-        <div className="flex rounded-lg bg-zinc-200/70 p-0.5 md:hidden dark:bg-zinc-800" role="tablist">
-          {(['list', 'timeline'] as const).map((p) => (
-            <button
-              key={p}
-              role="tab"
-              aria-selected={pane === p}
-              className={`flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium capitalize ${
-                pane === p ? 'bg-white shadow-sm dark:bg-zinc-950' : 'text-zinc-500'
-              }`}
-              onClick={() => setPane(p)}
-            >
-              <Icon name={p === 'list' ? 'list' : 'clock'} size={14} />
-              {p}
+          <div className="min-w-0 px-1">
+            <h1 className="truncate text-xl leading-tight font-semibold">{formatDay(date, today)}</h1>
+            <div className="truncate text-xs text-zinc-500">{formatShortDate(date)}</div>
+          </div>
+          <button className="btn btn-ghost h-9 w-9 px-0" onClick={() => go(addDays(date, 1))} aria-label="Next day">
+            <Icon name="chevron-right" />
+          </button>
+          {date !== today && (
+            <button className="btn ml-1 px-2 py-1 text-xs" onClick={() => setDate(null)}>
+              Today
             </button>
-          ))}
+          )}
+          <span className="flex-1" />
+          <div className="flex rounded-lg bg-zinc-200/70 p-0.5 md:hidden dark:bg-zinc-800" role="tablist">
+            {(['list', 'timeline'] as const).map((p) => (
+              <button
+                key={p}
+                role="tab"
+                aria-selected={pane === p}
+                className={`flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium capitalize ${
+                  pane === p ? 'bg-white shadow-sm dark:bg-zinc-950' : 'text-zinc-500'
+                }`}
+                onClick={() => setPane(p)}
+              >
+                <Icon name={p === 'list' ? 'list' : 'clock'} size={14} />
+                {p}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="mt-3 flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <div
-            className="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"
-            role="progressbar"
-            aria-label="Tasks done"
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={done.length}
-          >
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <div
-              className="h-full rounded-full bg-indigo-500 transition-[width] duration-300"
-              style={{ width: total ? `${(done.length / total) * 100}%` : 0 }}
-            />
+              className="hidden h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-zinc-200 sm:block dark:bg-zinc-800"
+              role="progressbar"
+              aria-label="Tasks done"
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={done.length}
+            >
+              <div
+                className="h-full rounded-full bg-indigo-500 transition-[width] duration-300"
+                style={{ width: total ? `${(done.length / total) * 100}%` : 0 }}
+              />
+            </div>
+            <div className="truncate text-xs text-zinc-500" data-testid="day-summary">
+              {total ? `${done.length} of ${total} done` : 'Nothing planned yet'}
+              {plannedMin > 0 && ` · ${formatDuration(plannedMin)} left`}
+            </div>
           </div>
-          <div className="mt-1 truncate text-xs text-zinc-500" data-testid="day-summary">
-            {total ? `${done.length} of ${total} done` : 'Nothing planned yet'}
-            {plannedMin > 0 && ` · ${formatDuration(plannedMin)} left`}
-          </div>
+          <button
+            className={`btn px-2.5 ${evening ? 'btn-primary' : ''}`}
+            onClick={() => setReviewing(true)}
+            aria-label="Review"
+            title="Review the day"
+          >
+            <Icon name="moon" size={15} />
+            {/* On a phone the label goes to whichever of the two is the main action. */}
+            <span className={evening ? '' : 'hidden sm:inline'}>Review</span>
+          </button>
+          <button
+            className={`btn px-2.5 ${evening ? '' : 'btn-primary'}`}
+            onClick={() => setPlanning(true)}
+            aria-label="Plan day"
+            title="Plan the day"
+          >
+            <Icon name="sun" size={15} />
+            <span className={evening ? 'hidden sm:inline' : ''}>Plan day</span>
+          </button>
         </div>
-        <button className={`btn px-2.5 ${evening ? 'btn-primary' : ''}`} onClick={() => setReviewing(true)}>
-          <Icon name="moon" size={15} />
-          Review
-        </button>
-        <button className={`btn px-2.5 ${evening ? '' : 'btn-primary'}`} onClick={() => setPlanning(true)}>
-          <Icon name="sun" size={15} />
-          Plan day
-        </button>
       </div>
 
       <div className="mt-4 grid min-h-0 flex-1 gap-4 md:grid-cols-2">
@@ -245,6 +259,7 @@ export function TodayView() {
               ))}
             </div>
           )}
+          <div className="section-title !mt-0 hidden md:flex">Schedule</div>
           <div className="min-h-0 flex-1">
             <Timeline date={date} active={pane === 'timeline' || isDesktop} />
           </div>

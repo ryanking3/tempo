@@ -47,6 +47,7 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
   return (
     <Modal
       title="Task"
+      compact
       onClose={onClose}
       footer={
         <>
@@ -91,13 +92,17 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
     >
       <div className="space-y-4">
         <div className="flex items-start gap-3">
-          <input
-            type="checkbox"
-            className="mt-1.5 h-5 w-5 shrink-0 accent-indigo-600"
-            checked={task.done}
-            onChange={() => toggleTask(id)}
+          <button
+            role="checkbox"
+            aria-checked={task.done}
             aria-label="Completed"
-          />
+            onClick={() => toggleTask(id)}
+            className={`mt-1 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 ${
+              task.done ? 'border-indigo-500 bg-indigo-500 text-white' : 'border-zinc-300 text-transparent dark:border-zinc-600'
+            }`}
+          >
+            <Icon name="check" size={12} />
+          </button>
           <AutoTextarea
             className="w-full resize-none overflow-hidden bg-transparent text-lg leading-snug font-semibold outline-none placeholder:text-zinc-400"
             value={task.title}
