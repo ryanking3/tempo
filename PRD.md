@@ -229,6 +229,24 @@ Notes: links to tasks and projects, turn a line into a task; checklists and
 pinning. Capture: paste a list; add from an iOS Shortcut. Safety: trash with
 restore; import from Reminders or Todoist; shortcut cheat sheet; accent colour.
 
+### Ideas for a medical student, offered 2026-12-28, none chosen yet
+
+Second user is in medical school. Taken from the owner's MedCompass project
+(its planner: exams, topic weight and confidence, weekly availability,
+generated study blocks), keeping only what is light enough for a planner:
+
+- Exams with a countdown on Today.
+- Study plan from an exam: topics with weight and confidence plus weekly study
+  hours produce study blocks up to the exam date (MedCompass's generator).
+- Spaced review: finishing a study task offers "review again in 1, 3, 7, 14 days".
+- Count habits: a daily number to hit (question-bank questions, Anki cards).
+- Study time per subject in a weekly review, from the focus timer.
+- Task templates (e.g. lecture: watch, notes, cards) and rotation timetables.
+- A generic link on a task (to a MedCompass topic, a lecture, a question bank).
+
+Left in MedCompass on purpose: PDFs and the reader, notes with citations,
+flashcards, practice exams, the atlas, AI chat.
+
 ## 16. Decisions
 
 - Name: Tempo.
