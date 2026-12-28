@@ -28,7 +28,7 @@ It runs in two modes, chosen by environment variables at build time:
   different GitHub account from the repo owner's, but pushes to `main` do
   redeploy on their own (a Vercel status appears on the commit).
 - **Backend:** Supabase project ref `iqusohiqaikhvfwgjykm`. Migrations 0001 to
-  0003 are applied. Supabase's GitHub integration applies new files in
+  0003 are applied; 0004 (study mode) applies on the push that carries it. Supabase's GitHub integration applies new files in
   `supabase/migrations/` within about a minute of a push to `main` (seen on
   2026-12-27 and 2026-12-28), even though its dashboard card says no repository
   is connected. After pushing a migration, confirm the table exists. Sign-ups are off; accounts are created in the dashboard.
@@ -86,6 +86,8 @@ src/lib/          Logic with no React: the part that carries the tests
   recurrence.ts   Next date for a repeating task
   habits.ts       Streaks, week counts
   notes.ts        Note title, preview and search
+  study.ts        Study mode: session planner, review dates, exam countdown and progress
+  complete.ts     Completing a task with Undo (and the review offer in study mode)
   search.ts       Search over tasks, blocks and notes; what counts as backlog
   touchDrag.ts    Press-and-hold drag and drop for touch
   reminders.ts    Which reminders are due now
@@ -114,6 +116,10 @@ e2e/              Playwright specs
   RLS and realtime as the others), and a default in `load()` in `store.ts` for
   rows saved before the column existed. See ARCHITECTURE → "Adding a table".
 - **Settings in `store.ts` are per device** and never sync.
+- **Study mode is opt-in** (`settings.studyMode`, off by default) and must stay
+  additive: its data lives only in the `exams` and `studies` tables, study
+  sessions are ordinary tasks, and with the setting off nothing of it shows.
+  Do not add study columns to `tasks` or other existing tables.
 - **Unit tests must not import `sync.ts`, `supabase.ts` or `push.ts`.** Vitest
   loads `.env.local`, so that would create a client for the real project and
   the run never exits. Keep the testable part pure (see `merge.ts`).

@@ -17,6 +17,7 @@ import { startSync, stopSync } from './lib/sync'
 import { useAreas, useTasks, useUi, type View } from './lib/ui'
 import { useReminders } from './lib/useReminders'
 import { AreasView } from './views/AreasView'
+import { ExamsView } from './views/ExamsView'
 import { HabitsView } from './views/HabitsView'
 import { InboxView } from './views/InboxView'
 import { NotesView } from './views/NotesView'
@@ -24,7 +25,9 @@ import { SettingsView } from './views/SettingsView'
 import { TodayView } from './views/TodayView'
 import { UpcomingView } from './views/UpcomingView'
 
-const NAV: { view: View; label: string; icon: IconName }[] = [
+type NavItem = { view: View; label: string; icon: IconName }
+const EXAMS: NavItem = { view: 'exams', label: 'Exams', icon: 'cap' }
+const BASE_NAV: NavItem[] = [
   { view: 'today', label: 'Today', icon: 'sun' },
   { view: 'inbox', label: 'Inbox', icon: 'inbox' },
   { view: 'upcoming', label: 'Upcoming', icon: 'calendar' },
@@ -114,6 +117,9 @@ function Shell({ email }: { email: string | null }) {
   }, [setSearching])
   useReminders()
   const status = useStore((s) => s.syncStatus)
+  const studyMode = useStore((s) => s.settings.studyMode)
+  /** Exams sit after Upcoming, and only in study mode. */
+  const NAV = useMemo(() => (studyMode ? [...BASE_NAV.slice(0, 3), EXAMS, ...BASE_NAV.slice(3)] : BASE_NAV), [studyMode])
   // A readable column: wide for the two-pane day, narrower for single lists.
   const width = view === 'today' ? 'max-w-6xl' : view === 'notes' ? 'max-w-5xl' : 'max-w-3xl'
   /** Screens that fill the height and scroll inside their own panes. */
@@ -121,7 +127,7 @@ function Shell({ email }: { email: string | null }) {
   const allTasks = useTasks({ ignoreFilter: true })
   const inboxCount = useMemo(() => allTasks.filter((t) => !t.done && !t.area_id).length, [allTasks])
 
-  const badge = (n: (typeof NAV)[number] | typeof SETTINGS, className: string) =>
+  const badge = (n: NavItem | typeof SETTINGS, className: string) =>
     n.view === 'inbox' && inboxCount > 0 ? (
       <span
         className={`rounded-full bg-indigo-600 px-1.5 text-[10px] leading-4 font-semibold text-white ${className}`}
@@ -131,7 +137,7 @@ function Shell({ email }: { email: string | null }) {
       </span>
     ) : null
 
-  const sideButton = (n: (typeof NAV)[number] | typeof SETTINGS) => (
+  const sideButton = (n: NavItem | typeof SETTINGS) => (
     <button
       key={n.view}
       aria-current={view === n.view ? 'page' : undefined}
@@ -148,7 +154,7 @@ function Shell({ email }: { email: string | null }) {
     </button>
   )
 
-  const tabButton = (n: (typeof NAV)[number]) => (
+  const tabButton = (n: NavItem) => (
     <button
       key={n.view}
       aria-current={view === n.view ? 'page' : undefined}
@@ -207,7 +213,7 @@ function Shell({ email }: { email: string | null }) {
             {draft.trim() ? (
               <CaptureHints />
             ) : (
-              view !== 'settings' && view !== 'inbox' && view !== 'habits' && view !== 'notes' && <AreaFilter />
+              view !== 'settings' && view !== 'inbox' && view !== 'habits' && view !== 'notes' && view !== 'exams' && <AreaFilter />
             )}
           </div>
         </header>
@@ -219,6 +225,7 @@ function Shell({ email }: { email: string | null }) {
           {view === 'today' && <TodayView />}
           {view === 'inbox' && <InboxView />}
           {view === 'upcoming' && <UpcomingView />}
+          {view === 'exams' && <ExamsView />}
           {view === 'notes' && <NotesView />}
           {view === 'habits' && <HabitsView />}
           {view === 'areas' && <AreasView />}

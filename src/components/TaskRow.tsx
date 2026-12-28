@@ -3,7 +3,7 @@ import { formatDay, formatDuration, formatTime } from '../lib/dates'
 import { toggleTask, useStore } from '../lib/store'
 import type { Task } from '../lib/types'
 import { jiraHref, useToday, useUi } from '../lib/ui'
-import { undoable } from '../lib/undo'
+import { completeTask } from '../lib/complete'
 import { Icon } from './Icon'
 
 export const TASK_DRAG_TYPE = 'text/tempo-task'
@@ -80,7 +80,7 @@ export function TaskRow({ task, hideDate, startMin, actions, below, hideArea, te
         aria-checked={task.done}
         aria-label={task.done ? `Reopen ${task.title}` : `Complete ${task.title}`}
         onClick={() =>
-          task.done ? toggleTask(task.id) : undoable(`Completed “${task.title}”`, () => toggleTask(task.id))
+          task.done ? toggleTask(task.id) : completeTask(task.id)
         }
         className="group/check -m-2.5 shrink-0 cursor-pointer p-2.5"
       >

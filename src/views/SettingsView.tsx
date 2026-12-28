@@ -190,6 +190,25 @@ export function SettingsView({ email }: { email: string | null }) {
       </section>
 
       <section className="card space-y-2 p-4">
+        <div className="flex items-center gap-2">
+          <h2 className="flex-1 text-sm font-semibold">Study mode</h2>
+          <button
+            className={`btn ${settings.studyMode ? '' : 'btn-primary'}`}
+            aria-label={settings.studyMode ? 'Turn off study mode' : 'Turn on study mode'}
+            onClick={() => setSettings({ studyMode: !settings.studyMode })}
+          >
+            {settings.studyMode ? 'Turn off' : 'Turn on'}
+          </button>
+        </div>
+        <p className="text-xs text-zinc-500">
+          {settings.studyMode
+            ? 'On. Exams has its own screen, Today counts down to the next one, and finishing a study session offers spaced reviews.'
+            : 'Off. Adds exams with a countdown, study sessions planned from your topics and study hours, and spaced reviews.'}{' '}
+          Turning it off only hides these: exams and study tasks are kept. Set on each device.
+        </p>
+      </section>
+
+      <section className="card space-y-2 p-4">
         <h2 className="text-sm font-semibold">Jira</h2>
         <label className="label" htmlFor="jira-base">
           Site URL, used to open ticket keys such as POD-123

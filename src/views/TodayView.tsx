@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { DayHabits } from '../components/DayHabits'
+import { ExamCountdown } from '../components/ExamCountdown'
 import { Icon } from '../components/Icon'
 import { Timeline } from '../components/Timeline'
 import { TASK_DRAG_TYPE, TaskRow } from '../components/TaskRow'
@@ -205,6 +206,8 @@ export function TodayView() {
           )}
         </div>
       </div>
+
+      <ExamCountdown />
 
       {week ? (
         <div className="mt-4 min-h-0 flex-1">

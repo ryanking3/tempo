@@ -6,11 +6,18 @@ export interface Toast {
   id: number
   message: string
   undo?: () => void
+  /** A follow-up the message offers, such as scheduling reviews. */
+  action?: ToastAction
+}
+
+export interface ToastAction {
+  label: string
+  run: () => void
 }
 
 interface ToastState {
   toast: Toast | null
-  show: (message: string, undo?: () => void) => void
+  show: (message: string, undo?: () => void, action?: ToastAction) => void
   dismiss: () => void
 }
 
@@ -18,7 +25,7 @@ let nextId = 1
 
 export const useToast = create<ToastState>()((set) => ({
   toast: null,
-  show: (message, undo) => set({ toast: { id: nextId++, message, undo } }),
+  show: (message, undo, action) => set({ toast: { id: nextId++, message, undo, action } }),
   dismiss: () => set({ toast: null }),
 }))
 
@@ -27,7 +34,7 @@ export const useToast = create<ToastState>()((set) => ({
  * touched and removes the rows it created, as new writes, so it syncs like any
  * other edit.
  */
-export function undoable(message: string, change: () => void): void {
+export function undoable(message: string | (() => string), change: () => void, action?: ToastAction): void {
   const before = useStore.getState().data
   change()
   const after = useStore.getState().data
@@ -44,5 +51,6 @@ export function undoable(message: string, change: () => void): void {
       }
     }
   }
-  useToast.getState().show(message, undo)
+  // A function is called after the change, so the message can say what it did.
+  useToast.getState().show(typeof message === 'function' ? message() : message, undo, action)
 }

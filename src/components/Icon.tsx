@@ -93,6 +93,12 @@ const PATHS = {
     </>
   ),
   pencil: <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />,
+  cap: (
+    <>
+      <path d="M22 10 12 5 2 10l10 5 10-5zM22 10v6" />
+      <path d="M6 12v5c3 3 9 3 12 0v-5" />
+    </>
+  ),
   moon: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" />,
   repeat: (
     <>

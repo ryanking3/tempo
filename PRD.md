@@ -229,27 +229,33 @@ Notes: links to tasks and projects, turn a line into a task; checklists and
 pinning. Capture: paste a list; add from an iOS Shortcut. Safety: trash with
 restore; import from Reminders or Todoist; shortcut cheat sheet; accent colour.
 
-### Ideas for a medical student, offered 2026-12-28, none chosen yet
+### Study mode for a medical student (built 2026-12-28)
 
-Second user is in medical school. Taken from the owner's MedCompass project
-(its planner: exams, topic weight and confidence, weekly availability,
-generated study blocks), keeping only what is light enough for a planner:
+Second user is in medical school. Taken from the planner of the owner's
+MedCompass project, which is shelved, so nothing links to it. Everything is
+behind **Settings → Study mode**, off by default; turning it off hides it and
+deletes nothing.
+
+Built:
 
 - Exams with a countdown on Today.
-- Study plan from an exam: topics with weight and confidence plus weekly study
-  hours produce study blocks up to the exam date (MedCompass's generator).
-- Spaced review: finishing a study task offers "review again in 1, 3, 7, 14 days".
+- Study plan from an exam: topics with weight and confidence plus study hours
+  per weekday produce study tasks up to the exam date; can be re-planned.
+- Spaced review: finishing a study session offers reviews 1, 3, 7 and 14 days on.
+
+Not built, still open:
+
 - Count habits: a daily number to hit (question-bank questions, Anki cards).
+  Needs columns on `habits` and `checks`, so it was left out of the additive
+  first version.
 - Study time per subject in a weekly review, from the focus timer.
 - Task templates (e.g. lecture: watch, notes, cards) and rotation timetables.
-- A generic link on a task (to a MedCompass topic, a lecture, a question bank).
-
-Left in MedCompass on purpose: PDFs and the reader, notes with citations,
-flashcards, practice exams, the atlas, AI chat.
+- A generic link on a task (a lecture, a question bank).
 
 ## 16. Decisions
 
 - Name: Tempo.
+- Study features are opt-in per device (Study mode) and additive: new tables only (2026-12-28).
 - Time-blocking is in the MVP.
 - Tasks carry an optional Jira link; API sync is later.
 - No shared lists between accounts.

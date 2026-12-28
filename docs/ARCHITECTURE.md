@@ -104,6 +104,30 @@ the `add…` action, and backfill old cached rows in `load()` (see `spent_min`).
 
 ## Features
 
+### Study mode (`study.ts`, `ExamsView.tsx`)
+
+Off by default; `settings.studyMode` (per device) turns it on. Built for a
+medical student, taken from the planner of the owner's shelved MedCompass
+project. Turning it off hides the Exams screen, the countdown on Today and the
+review offer. Nothing is deleted, and study sessions stay as ordinary tasks.
+
+- **`exams`**: name, date, area, `topics` (JSON: name, weight 1 to 3,
+  confidence 1 to 5), `availability` (study minutes per weekday, Monday first)
+  and `session_min`.
+- **`studies`**: links a task to an exam and topic. `step` is 0 for a planned
+  session and 1 and up for its reviews. Tasks have no study columns, so the
+  feature adds nothing to existing tables.
+- **Plan** (`planSessions`, `generatePlan`): from today to the day before the
+  exam, each day is filled to its study time with sessions. Topics share them in
+  proportion to `weight + (5 − confidence)`, interleaved. Each session is a task
+  (`Study: <topic>`) with a day and an estimate. Planning again keeps finished
+  sessions, subtracts their time from that day, and replaces open ones from today.
+- **Spaced reviews** (`addReviews`, `completeTask`): completing a session shows
+  "Add reviews" on the toast, which creates `Review: <topic>` tasks 1, 3, 7 and
+  14 days on, stopping before the exam.
+- A new exam takes the area and hours of the last one; the first uses (or
+  creates) an area named Study so sessions do not land in the Inbox.
+
 ### Quick capture (`parse.ts`)
 
 A rule-based parser, not AI. It splits the line into words and, left to right,

@@ -24,6 +24,17 @@ export function Toast() {
         data-testid="toast"
       >
         <span className="truncate">{toast.message}</span>
+        {toast.action && (
+          <button
+            className="shrink-0 cursor-pointer rounded-lg px-2 py-1 font-semibold whitespace-nowrap text-indigo-300 hover:bg-white/10"
+            onClick={() => {
+              // The action shows its own message, so this one is not dismissed after it.
+              toast.action?.run()
+            }}
+          >
+            {toast.action.label}
+          </button>
+        )}
         {toast.undo && (
           <button
             className="flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 font-semibold text-indigo-300 hover:bg-white/10"

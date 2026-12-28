@@ -5,7 +5,7 @@ import { assignColumns, clampStart, DAY, snap, SNAP } from '../lib/layout'
 import { addTask, blockTask, live, moveTaskToDay, toggleTask, useStore } from '../lib/store'
 import type { Block, Task } from '../lib/types'
 import { useNowMinutes, useTasks, useToday, useUi, type BlockDraft } from '../lib/ui'
-import { undoable } from '../lib/undo'
+import { completeTask } from '../lib/complete'
 import { BlockEditor } from './BlockEditor'
 import { Icon } from './Icon'
 import { InlineAdd } from './InlineAdd'
@@ -49,7 +49,7 @@ function UntimedTask({ task }: { task: Task }) {
         role="checkbox"
         aria-checked={false}
         aria-label={`Complete ${task.title}`}
-        onClick={() => undoable(`Completed “${task.title}”`, () => toggleTask(task.id))}
+        onClick={() => completeTask(task.id)}
         className="mt-0.5 flex h-3.5 w-3.5 shrink-0 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-zinc-300 dark:border-zinc-600"
         style={area ? { borderColor: area.color } : undefined}
       />
@@ -472,7 +472,7 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
                       // Not a drag: keep the press from starting one.
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={() =>
-                        task.done ? toggleTask(task.id) : undoable(`Completed “${task.title}”`, () => toggleTask(task.id))
+                        task.done ? toggleTask(task.id) : completeTask(task.id)
                       }
                     >
                       <Icon name="check" size={10} />

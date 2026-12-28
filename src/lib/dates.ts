@@ -16,6 +16,13 @@ export const addDays = (iso: string, n: number): string => {
   return toISODate(d)
 }
 
+/** Whole days from `from` to `to`; negative when `to` is earlier. */
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((parseISODate(to).getTime() - parseISODate(from).getTime()) / 86_400_000)
+
+/** 0 for Monday … 6 for Sunday. */
+export const weekdayIndex = (iso: string): number => (parseISODate(iso).getDay() + 6) % 7
+
 export const nowMinutes = (): number => {
   const d = new Date()
   return d.getHours() * 60 + d.getMinutes()

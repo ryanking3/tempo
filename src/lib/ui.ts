@@ -13,7 +13,7 @@ export type BlockDraft =
 /** Fields to start a new task with, and optionally the time to block for it. */
 export type NewTask = Partial<Task> & { slot?: { start_min: number; duration_min: number } }
 
-export type View = 'today' | 'inbox' | 'upcoming' | 'notes' | 'habits' | 'areas' | 'settings'
+export type View = 'today' | 'inbox' | 'upcoming' | 'exams' | 'notes' | 'habits' | 'areas' | 'settings'
 
 interface UiState {
   view: View

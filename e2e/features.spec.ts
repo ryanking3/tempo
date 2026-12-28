@@ -147,7 +147,7 @@ test('reminders notify before a block starts, once', async ({ page }) => {
 
   await nav(page, 'Settings')
   await expect(page.getByTestId('reminder-mode')).toContainText('Off')
-  await page.getByRole('button', { name: 'Turn on' }).click()
+  await page.getByRole('button', { name: 'Turn on', exact: true }).click()
   await expect(page.getByTestId('reminder-mode')).toContainText('On, while Tempo is open')
   await expect.poll(shown).toEqual(['Standup | Starts at 10:00 (in 3 min)'])
 

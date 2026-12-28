@@ -84,6 +84,41 @@ export interface Note extends Base {
   created_at: string
 }
 
+/** A subject within an exam. Stored inside the exam row. */
+export interface Topic {
+  id: string
+  name: string
+  /** 1 minor, 2 normal, 3 major. */
+  weight: number
+  /** 1 (lost) to 5 (solid). */
+  confidence: number
+}
+
+/** Study mode: an exam to count down to and plan study sessions for. */
+export interface Exam extends Base {
+  name: string
+  date: string
+  area_id: string | null
+  topics: Topic[]
+  /** Study minutes for each weekday, Monday first. */
+  availability: number[]
+  /** Length of one study session in minutes. */
+  session_min: number
+  created_at: string
+}
+
+/**
+ * Study mode: marks a task as a study session for an exam. Kept in its own
+ * table so tasks are unchanged whether study mode is on or off.
+ */
+export interface Study extends Base {
+  task_id: string
+  exam_id: string
+  topic_id: string | null
+  /** 0 for a planned session, 1 and up for the spaced reviews that follow it. */
+  step: number
+}
+
 export interface Tables {
   areas: Area
   projects: Project
@@ -93,17 +128,19 @@ export interface Tables {
   habits: Habit
   checks: Check
   notes: Note
+  exams: Exam
+  studies: Study
 }
 
 export type TableName = keyof Tables
 
 /** Push order: parents before children. */
-export const TABLES: TableName[] = ['areas', 'projects', 'tasks', 'blocks', 'routines', 'habits', 'checks', 'notes']
+export const TABLES: TableName[] = ['areas', 'projects', 'tasks', 'blocks', 'routines', 'habits', 'checks', 'notes', 'exams', 'studies']
 
 export type Data = { [K in TableName]: Record<string, Tables[K]> }
 
 export const emptyData = (): Data =>
-  ({ areas: {}, projects: {}, tasks: {}, blocks: {}, routines: {}, habits: {}, checks: {}, notes: {} })
+  ({ areas: {}, projects: {}, tasks: {}, blocks: {}, routines: {}, habits: {}, checks: {}, notes: {}, exams: {}, studies: {} })
 
 export const AREA_COLORS = [
   '#6366f1',

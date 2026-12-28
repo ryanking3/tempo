@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { nowMinutes, todayISO } from './dates'
+import { DEFAULT_AVAILABILITY, planSessions, REVIEW_MIN, reviewDates } from './study'
 import { nextFreeSlot } from './layout'
 import type { Parsed } from './parse'
 import { nextDateAfter } from './recurrence'
@@ -11,10 +12,12 @@ import {
   type Block,
   type Check,
   type Data,
+  type Exam,
   type Habit,
   type Note,
   type Project,
   type Routine,
+  type Study,
   type TableName,
   type Tables,
   type Task,
@@ -37,6 +40,8 @@ export interface Settings {
   pushActive: boolean
   /** Default focus session length in minutes. */
   focusMin: number
+  /** Shows exams, study plans and spaced reviews. Off hides them; nothing is deleted. */
+  studyMode: boolean
 }
 
 export type SyncStatus = 'local' | 'idle' | 'syncing' | 'offline' | 'error'
@@ -78,6 +83,7 @@ const defaults = (): Persisted => ({
     eveningMin: 18 * 60,
     pushActive: false,
     focusMin: 25,
+    studyMode: false,
   },
 })
 
@@ -385,6 +391,134 @@ export function addNote(body = ''): Note {
   const note: Note = { ...base(), body, created_at: new Date().toISOString() }
   useStore.getState().put('notes', note)
   return note
+}
+
+// --- Study mode -------------------------------------------------------------
+
+export function addExam(name: string, date: string): Exam {
+  const { data, put } = useStore.getState()
+  // A new exam starts with the area and study hours of the last one set up.
+  const last = live(data.exams).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+  // The first one gets a Study area, so its sessions do not pile up in the Inbox.
+  const area = () =>
+    (live(data.areas).find((a) => !a.archived && a.name.toLowerCase() === 'study') ?? addArea('Study')).id
+  const exam: Exam = {
+    ...base(),
+    name,
+    date,
+    area_id: last ? last.area_id : area(),
+    topics: [],
+    availability: last?.availability ?? DEFAULT_AVAILABILITY,
+    session_min: last?.session_min ?? 60,
+    created_at: new Date().toISOString(),
+  }
+  put('exams', exam)
+  return exam
+}
+
+export function addTopic(examId: string, name: string): void {
+  const { data, patch } = useStore.getState()
+  const exam = data.exams[examId]
+  if (!exam) return
+  patch('exams', examId, { topics: [...exam.topics, { id: uid(), name, weight: 2, confidence: 3 }] })
+}
+
+/** The study task a link points at, when both are live. */
+const studyTask = (s: Study, data: Data): Task | null => {
+  const t = data.tasks[s.task_id]
+  return t && !t.deleted ? t : null
+}
+
+/** Removes an exam's sessions and reviews that are not done yet, from `today` on. */
+function clearOpenSessions(examId: string, today: string, steps: 'sessions' | 'all'): void {
+  const { data, remove } = useStore.getState()
+  for (const s of live(data.studies)) {
+    if (s.exam_id !== examId || (steps === 'sessions' && s.step !== 0)) continue
+    const task = studyTask(s, data)
+    if (task && (task.done || (task.scheduled_date ?? today) < today)) continue
+    remove('studies', s.id)
+    if (task) deleteTask(task.id)
+  }
+}
+
+/**
+ * Fills the days up to an exam with study tasks. Sessions already done are
+ * kept; open ones from today on are replaced, so it can be run again after
+ * changing topics or study hours. Returns how many were planned.
+ */
+export function generatePlan(examId: string, today = todayISO()): number {
+  const exam = useStore.getState().data.exams[examId]
+  if (!exam) return 0
+  clearOpenSessions(examId, today, 'sessions')
+  const { data, put } = useStore.getState()
+  const taken: Record<string, number> = {}
+  for (const s of live(data.studies)) {
+    const task = studyTask(s, data)
+    if (s.exam_id !== examId || s.step !== 0 || !task?.done || !task.scheduled_date) continue
+    taken[task.scheduled_date] = (taken[task.scheduled_date] ?? 0) + (task.estimate_min ?? 0)
+  }
+  const names = new Map(exam.topics.map((t) => [t.id, t.name.trim()]))
+  const sessions = planSessions(exam, today, taken)
+  sessions.forEach((s, i) => {
+    const task = addTask({
+      title: `Study: ${names.get(s.topic_id)}`,
+      area_id: exam.area_id,
+      scheduled_date: s.date,
+      estimate_min: s.minutes,
+      sort: Date.now() + i,
+    })
+    put('studies', { ...base(), task_id: task.id, exam_id: examId, topic_id: s.topic_id, step: 0 })
+  })
+  return sessions.length
+}
+
+/** The study link of a planned session (not a review), if the task is one. */
+export function sessionOf(taskId: string): Study | null {
+  const { data } = useStore.getState()
+  return live(data.studies).find((s) => s.task_id === taskId && s.step === 0) ?? null
+}
+
+/**
+ * Schedules spaced reviews of a study session, counted from `today` and
+ * stopping before the exam. A day that already has an open review of the same
+ * topic is skipped. Returns how many were added.
+ */
+export function addReviews(taskId: string, today = todayISO()): number {
+  const link = sessionOf(taskId)
+  const { data, put } = useStore.getState()
+  const task = data.tasks[taskId]
+  if (!link || !task) return 0
+  const exam = data.exams[link.exam_id]
+  const open = new Set(
+    live(data.studies)
+      .filter((s) => s.exam_id === link.exam_id && s.topic_id === link.topic_id && s.step > 0)
+      .map((s) => studyTask(s, data))
+      .filter((t) => t && !t.done)
+      .map((t) => t!.scheduled_date),
+  )
+  const title = `Review: ${task.title.replace(/^Study:\s*/, '')}`
+  let added = 0
+  reviewDates(today, exam && !exam.deleted ? exam.date : null).forEach((date, i) => {
+    if (open.has(date)) return
+    const review = addTask({
+      title,
+      area_id: task.area_id,
+      scheduled_date: date,
+      estimate_min: REVIEW_MIN,
+      sort: Date.now() + i,
+    })
+    put('studies', { ...base(), task_id: review.id, exam_id: link.exam_id, topic_id: link.topic_id, step: i + 1 })
+    added++
+  })
+  return added
+}
+
+/** Deletes an exam with its open sessions and reviews. Finished ones stay as plain tasks. */
+export function deleteExam(id: string): void {
+  clearOpenSessions(id, '0000-00-00', 'all')
+  const { data, remove } = useStore.getState()
+  for (const s of live(data.studies)) if (s.exam_id === id) remove('studies', s.id)
+  remove('exams', id)
 }
 
 export function seedIfEmpty(): void {
