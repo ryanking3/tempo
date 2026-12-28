@@ -25,11 +25,13 @@ It runs in two modes, chosen by environment variables at build time:
 
 - **Live:** https://tempo-orpin-theta.vercel.app (Vercel, Hobby plan, project
   `tempo` in the owner's personal Vercel workspace). The Vercel login is a
-  different GitHub account from the repo owner's, so pushes may not redeploy on
-  their own: check the Vercel dashboard after pushing, and redeploy from there
-  if needed.
-- **Backend:** Supabase project ref `iqusohiqaikhvfwgjykm`. Migrations 0001 and
-  0002 are applied; check 0003 (notes) is too before relying on note sync. Sign-ups are off; accounts are created in the dashboard.
+  different GitHub account from the repo owner's, but pushes to `main` do
+  redeploy on their own (a Vercel status appears on the commit).
+- **Backend:** Supabase project ref `iqusohiqaikhvfwgjykm`. Migrations 0001 to
+  0003 are applied. Supabase's GitHub integration applies new files in
+  `supabase/migrations/` within about a minute of a push to `main` (seen on
+  2026-12-27 and 2026-12-28), even though its dashboard card says no repository
+  is connected. After pushing a migration, confirm the table exists. Sign-ups are off; accounts are created in the dashboard.
 - **Repo:** public on GitHub.
 
 ## Working here
