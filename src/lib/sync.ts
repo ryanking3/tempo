@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
-import { advanceCursor, mergeRows } from './merge'
+import { advanceCursor, isMissingTable, mergeRows } from './merge'
 import { dirtyKey, seedIfEmpty, useStore } from './store'
 import { supabase } from './supabase'
 import { TABLES, type Base, type TableName } from './types'
@@ -13,6 +13,8 @@ let unsubscribe: (() => void) | null = null
 let pushTimer: ReturnType<typeof setTimeout> | undefined
 let running: Promise<void> | null = null
 let again = false
+/** Tables the database does not have yet (a migration not applied). They are skipped, not fatal. */
+const missing = new Set<TableName>()
 
 const setStatus = (syncStatus: 'idle' | 'syncing' | 'offline' | 'error', syncError: string | null = null) =>
   useStore.setState({ syncStatus, syncError })
@@ -42,6 +44,10 @@ async function pull(): Promise<void> {
       let q = supabase.from(table).select('*').order('synced_at', { ascending: true }).limit(PAGE)
       if (cursor) q = q.gt('synced_at', cursor)
       const { data, error } = await q
+      if (isMissingTable(error)) {
+        missing.add(table)
+        break
+      }
       if (error) throw error
       applyRemote(table, (data ?? []) as Base[], true)
       if (!data || data.length < PAGE) break
@@ -58,13 +64,18 @@ async function push(): Promise<void> {
     const rows = Object.values(data[table] as Record<string, Base>).filter((r) =>
       dirty.includes(dirtyKey(table, r.id)),
     )
-    if (!rows.length) continue
+    // Rows for a table the database lacks stay queued until it exists.
+    if (!rows.length || missing.has(table)) continue
     // Chunked so one request never stamps more rows with a single `synced_at`
     // than a pull page holds.
     for (let i = 0; i < rows.length; i += PUSH_CHUNK) {
       const chunk = rows.slice(i, i + PUSH_CHUNK)
       const payload = chunk.map(({ synced_at: _synced, ...row }) => ({ ...row, user_id: userId }))
       const { error } = await supabase.from(table).upsert(payload)
+      if (isMissingTable(error)) {
+        missing.add(table)
+        break
+      }
       if (error) throw error
       for (const r of chunk) pushed.push({ key: dirtyKey(table, r.id), updated_at: r.updated_at })
     }
@@ -99,9 +110,15 @@ export function syncNow(): Promise<void> {
       }
       setStatus('syncing')
       try {
+        missing.clear()
         await pull()
         await push()
-        setStatus('idle')
+        if (missing.size) {
+          // Everything else synced; say what is not, rather than failing the lot.
+          setStatus('error', `Not syncing ${[...missing].join(', ')}: the database needs its latest migration.`)
+        } else {
+          setStatus('idle')
+        }
       } catch (e) {
         const message = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e)
         setStatus(navigator.onLine ? 'error' : 'offline', message)
@@ -152,7 +169,9 @@ export async function startSync(uid: string): Promise<void> {
   document.addEventListener('visibilitychange', onWake)
 
   await syncNow()
-  if (useStore.getState().syncStatus === 'idle') seedIfEmpty()
+  // Seed defaults only after a pull that reached the areas table, so they are never duplicated.
+  const { syncStatus } = useStore.getState()
+  if (syncStatus === 'idle' || (syncStatus === 'error' && missing.size > 0 && !missing.has('areas'))) seedIfEmpty()
 }
 
 export function stopSync(): void {

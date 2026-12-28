@@ -110,6 +110,9 @@ e2e/              Playwright specs
   RLS and realtime as the others), and a default in `load()` in `store.ts` for
   rows saved before the column existed. See ARCHITECTURE → "Adding a table".
 - **Settings in `store.ts` are per device** and never sync.
+- **Unit tests must not import `sync.ts`, `supabase.ts` or `push.ts`.** Vitest
+  loads `.env.local`, so that would create a client for the real project and
+  the run never exits. Keep the testable part pure (see `merge.ts`).
 - **Logic goes in `src/lib` with a unit test**; components stay thin. Tests
   import production code, use `it.each` for tables of cases, and never
   re-implement the function under test.

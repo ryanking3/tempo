@@ -29,3 +29,7 @@ export function advanceCursor(prev: string | null, rows: Base[]): string | null 
   }
   return best
 }
+
+/** PostgREST and Postgres codes for "no such table" (a migration not applied yet). */
+export const isMissingTable = (error: { code?: string } | null): boolean =>
+  error?.code === 'PGRST205' || error?.code === '42P01'

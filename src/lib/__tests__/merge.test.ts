@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advanceCursor, mergeRows, pickNewer } from '../merge'
+import { advanceCursor, isMissingTable, mergeRows, pickNewer } from '../merge'
 import type { Base } from '../types'
 
 const row = (id: string, updated_at: string, synced_at?: string): Base => ({
@@ -47,5 +47,17 @@ describe('advanceCursor', () => {
     const rows = [row('a', '', '2026-12-27T10:00:00+00:00'), row('b', '', '2026-12-27T12:00:00+00:00')]
     expect(advanceCursor(null, rows)).toBe('2026-12-27T12:00:00+00:00')
     expect(advanceCursor('2026-12-28T00:00:00+00:00', rows)).toBe('2026-12-28T00:00:00+00:00')
+  })
+})
+
+describe('isMissingTable', () => {
+  it.each([
+    [{ code: 'PGRST205' }, true],
+    [{ code: '42P01' }, true],
+    [{ code: '42501' }, false],
+    [{}, false],
+    [null, false],
+  ])('%j -> %s', (error, expected) => {
+    expect(isMissingTable(error)).toBe(expected)
   })
 })
