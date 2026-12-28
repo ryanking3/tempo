@@ -6,6 +6,7 @@ import { Icon, type IconName } from './components/Icon'
 import { PlanDay } from './components/PlanDay'
 import { CaptureHints, QuickCapture } from './components/QuickCapture'
 import { ReviewDay } from './components/ReviewDay'
+import { Search } from './components/Search'
 import { SetPassword } from './components/SetPassword'
 import { SignIn } from './components/SignIn'
 import { TaskEditor } from './components/TaskEditor'
@@ -97,8 +98,20 @@ function AreaFilter() {
 }
 
 function Shell({ email }: { email: string | null }) {
-  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, draft, scheduling, setScheduling, creating, setCreating } =
+  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, draft, scheduling, setScheduling, creating, setCreating, searching, setSearching } =
     useUi()
+
+  // Cmd/Ctrl+K opens search from anywhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearching(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [setSearching])
   useReminders()
   const status = useStore((s) => s.syncStatus)
   // A readable column: wide for the two-pane day, narrower for single lists.
@@ -172,6 +185,14 @@ function Shell({ email }: { email: string | null }) {
           <div className={`mx-auto flex items-start gap-2 ${width}`}>
             <QuickCapture />
             <button
+              className="btn h-[42px] w-[42px] shrink-0 px-0"
+              onClick={() => setSearching(true)}
+              aria-label="Search"
+              title="Search (Ctrl/⌘ K)"
+            >
+              <Icon name="search" />
+            </button>
+            <button
               className={`btn h-[42px] w-[42px] shrink-0 px-0 md:hidden ${view === 'settings' ? 'btn-primary' : ''}`}
               onClick={() => setView('settings')}
               aria-label="Settings"
@@ -218,6 +239,7 @@ function Shell({ email }: { email: string | null }) {
       </div>
 
       {editingTaskId && <TaskEditor id={editingTaskId} onClose={() => editTask(null)} />}
+      {searching && <Search onClose={() => setSearching(false)} />}
       {creating && <TaskEditor initial={creating} onClose={() => setCreating(null)} />}
       {planning && <PlanDay onClose={() => setPlanning(false)} />}
       {reviewing && <ReviewDay onClose={() => setReviewing(false)} />}

@@ -174,8 +174,8 @@ Not started: P2.
 ## 15. Requested next (logged 2026-12-28)
 
 1. _Built 2026-12-28._ **Week view.** Switch from the single day to seeing the
-   whole week. Built as seven day columns (tasks in time order, drag between
-   days, add onto a day). An hour-by-hour week calendar is not built.
+   whole week. Rebuilt the same day as a week calendar: seven days on one hour
+   grid, blocks dragged across days and times, untimed tasks above each day.
 2. _Built 2026-12-28._ **Notes section.** A place to take notes, separate from
    tasks. Needs migration `0003_notes.sql` applied to Supabase.
 3. _Built 2026-12-28 (click a title to rename in place; the arrow on the row
@@ -196,6 +196,24 @@ Not started: P2.
    follows can give it to one of the day's tasks. Still open: dragging a task
    onto the timeline by touch, and drawing a block by touch (on a phone a drag
    on empty space scrolls the day).
+
+6. _Built 2026-12-28._ **See the backlog easily.** A Backlog section on the day
+   (first four, "Show all"), each with a one-click "→ Today", and a Backlog
+   scope in search that lists them all.
+7. _Built 2026-12-28._ **Search.** One search (header button, Ctrl/⌘ K) over
+   tasks, calendar blocks and notes, with scopes.
+8. _Built 2026-12-28._ **One clean way to add a task with everything.** The
+   pencil in the capture box (or Shift+Enter) opens the full form, pre-filled
+   from what was typed; time and length are part of the form, for new and
+   existing tasks.
+
+Still open, each needing something outside the code:
+
+- Push reminders to a closed app: keys and a function deploy (docs/SETUP.md step 4).
+- Calendar overlay (Google/iCloud): needs a Google Cloud OAuth client.
+- Jira ticket sync: needs a Jira API token, used server-side.
+- Mac menu-bar shell: needs the Rust/Tauri toolchain.
+- Touch: dragging a task onto the timeline and drawing a block.
 
 ## 16. Decisions
 

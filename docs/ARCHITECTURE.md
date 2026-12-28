@@ -160,11 +160,37 @@ Ways a block is made:
 ### Week view (`WeekView.tsx`)
 
 The Today screen has a Day/Week switch (`mode` in the UI store); on a phone it
-is a third tab beside List and Timeline. The week is seven columns, Monday to
-Sunday, each listing that day's tasks: timed ones first in time order, then the
-rest, then done. Dropping a task on another column calls `moveTaskToDay`, which
-also moves its time block to the same time on the new day. The arrows and ← →
-move a week at a time. There is no hour grid in this view.
+is a third tab beside List and Timeline. The week is the same `Timeline`
+component given seven dates instead of one: one hour grid, a column per day,
+and above each day its tasks that have no time yet. All blocks sit in a single
+layer positioned by day and time, so dragging one to another day never
+re-creates its element (which would drop the pointer). Moving a block to
+another day moves its task's day too; dropping an untimed task on the grid
+gives it that day and time; dropping it on a day's header only changes the day.
+Below a minimum column width the days scroll sideways. The arrows and ← → move
+a week at a time.
+
+### Task form (`TaskEditor.tsx`)
+
+One form for every field, including the time and length the task is blocked
+for. With an `id` it edits that task and saves as you go; the time fields read
+and write the task's block on its planned day. With `initial` it holds a draft
+in local state and creates the task (and block) only on "Add task". The capture
+box opens it pre-filled from the parsed text (pencil button or Shift+Enter).
+
+### Search and backlog (`search.ts`, `Search.tsx`)
+
+`search(data, query, scope)` is a pure function over the store: every word must
+appear, in the task's title, notes or Jira key, a block's label, or a note.
+Open tasks rank above done ones and title matches above matches in notes. The
+Backlog and Done scopes list their contents with no query. Backlog means open,
+top-level, with no planned day and no due date (`isBacklog`); the same test
+feeds the Backlog section on the day.
+
+### Week view, superseded note
+
+The first week view was a board of seven task lists with no hour grid; it was
+replaced the same day and no longer exists.
 
 ### Notes (`notes.ts`, `NotesView.tsx`)
 

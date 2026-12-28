@@ -5,6 +5,7 @@ import { Timeline } from '../components/Timeline'
 import { TaskRow } from '../components/TaskRow'
 import { addDays, formatDay, formatDuration, formatShortDate, formatWeek, weekStart } from '../lib/dates'
 import { partitionDay } from '../lib/day'
+import { isBacklog } from '../lib/search'
 import { live, reorderTask, useStore } from '../lib/store'
 import type { Task } from '../lib/types'
 import { WeekView } from './WeekView'
@@ -46,6 +47,10 @@ export function TodayView() {
     return map
   }, [blocks, date])
 
+  /** Open tasks with no day and no deadline: always in reach while planning. */
+  const backlog = useMemo(() => tasks.filter(isBacklog), [tasks])
+  const [allBacklog, setAllBacklog] = useState(false)
+  const BACKLOG_PREVIEW = 4
   const unblocked = planned.filter((t) => !blockStart.has(t.id))
   const plannedMin = planned.reduce((sum, t) => sum + (t.estimate_min ?? 0), 0)
   const total = planned.length + done.length
@@ -271,6 +276,41 @@ export function TodayView() {
             <div className="card px-4 py-6 text-center text-sm text-zinc-500">
               {done.length ? 'Everything planned is done.' : 'Nothing planned. Add a task above or use Plan day.'}
             </div>
+          )}
+
+          {backlog.length > 0 && (
+            <section aria-label="Backlog">
+              <div className="section-title">
+                Backlog · {backlog.length}
+                <span className="ml-auto font-normal normal-case">No day yet</span>
+              </div>
+              <div className="card">
+                {(allBacklog ? backlog : backlog.slice(0, BACKLOG_PREVIEW)).map((t) => (
+                  <TaskRow
+                    key={t.id}
+                    task={t}
+                    testId="backlog-row"
+                    actions={
+                      <button
+                        className="btn px-2 py-1 text-xs"
+                        onClick={() => patch('tasks', t.id, { scheduled_date: date })}
+                        title={`Plan for ${formatDay(date, today).toLowerCase()}`}
+                      >
+                        → {formatDay(date, today)}
+                      </button>
+                    }
+                  />
+                ))}
+                {backlog.length > BACKLOG_PREVIEW && (
+                  <button
+                    className="w-full cursor-pointer px-3 py-2 text-left text-xs text-zinc-500 hover:text-indigo-600"
+                    onClick={() => setAllBacklog(!allBacklog)}
+                  >
+                    {allBacklog ? 'Show fewer' : `Show all ${backlog.length}`}
+                  </button>
+                )}
+              </div>
+            </section>
           )}
 
           <div className="mt-5">

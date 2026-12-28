@@ -86,6 +86,7 @@ src/lib/          Logic with no React: the part that carries the tests
   recurrence.ts   Next date for a repeating task
   habits.ts       Streaks, week counts
   notes.ts        Note title, preview and search
+  search.ts       Search over tasks, blocks and notes; what counts as backlog
   reminders.ts    Which reminders are due now
   focus.ts        Focus-timer session store
   notify.ts, push.ts, useReminders.ts   Notifications
@@ -138,8 +139,8 @@ e2e/              Playwright specs
 
 ## Status
 
-Built and covered by tests: week view, notes, renaming in place, picking a time
-when blocking, quick capture (typed or by voice), inbox, Today with time-block
+Built and covered by tests: week calendar, search, backlog on the day, the full
+task form with time, notes, renaming in place, picking a time when blocking, quick capture (typed or by voice), inbox, Today with time-block
 timeline, plan day, day review, upcoming, areas/projects, recurring tasks,
 subtasks, Jira link, routines, habits with streaks, focus timer, drag to
 reorder, reminders while the app is open, JSON export, PWA shell.

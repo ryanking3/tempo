@@ -21,11 +21,13 @@ interface Props {
   below?: ReactNode
   /** Hide the area chip where the list is already grouped by area. */
   hideArea?: boolean
+  /** Test id for the row, where a list needs to be told apart from the day's tasks. */
+  testId?: string
   /** Makes the row a drop target for manual ordering: called with the dragged task's id. */
   onReorder?: (draggedId: string, after: boolean) => void
 }
 
-export function TaskRow({ task, hideDate, startMin, actions, below, hideArea, onReorder }: Props) {
+export function TaskRow({ task, hideDate, startMin, actions, below, hideArea, testId = 'task-row', onReorder }: Props) {
   const [dropSide, setDropSide] = useState<'before' | 'after' | null>(null)
   /** The title being typed while renaming in place, or null when not renaming. */
   const [renaming, setRenaming] = useState<string | null>(null)
@@ -70,7 +72,7 @@ export function TaskRow({ task, hideDate, startMin, actions, below, hideArea, on
         e.dataTransfer.setData(TASK_DRAG_TYPE, task.id)
         e.dataTransfer.effectAllowed = 'move'
       }}
-      data-testid="task-row"
+      data-testid={testId}
     >
       {/* The padding makes the tap target 40px while the circle stays 20px. */}
       <button

@@ -31,6 +31,11 @@ interface UiState {
   scheduling: BlockDraft | null
   /** A new task being filled in on the full form; nothing exists until it is added. */
   creating: NewTask | null
+  searching: boolean
+  setSearching: (s: boolean) => void
+  /** The note to show when the Notes screen is opened from elsewhere. */
+  noteId: string | null
+  openNote: (id: string | null) => void
   setCreating: (t: NewTask | null) => void
   setScheduling: (b: BlockDraft | null) => void
   setDraft: (d: string) => void
@@ -52,6 +57,10 @@ export const useUi = create<UiState>()((set) => ({
   draft: '',
   scheduling: null,
   creating: null,
+  searching: false,
+  setSearching: (searching) => set({ searching }),
+  noteId: null,
+  openNote: (noteId) => set(noteId ? { noteId, view: 'notes' } : { noteId }),
   setCreating: (creating) => set({ creating }),
   setScheduling: (scheduling) => set({ scheduling }),
   setDraft: (draft) => set({ draft }),

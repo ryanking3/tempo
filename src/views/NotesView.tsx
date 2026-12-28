@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { listNotes, notePreview, noteTitle } from '../lib/notes'
 import { addNote, live, useStore } from '../lib/store'
+import { useUi } from '../lib/ui'
 import { undoable } from '../lib/undo'
 
 const when = (iso: string): string => {
@@ -21,7 +22,8 @@ export function NotesView() {
   const patch = useStore((s) => s.patch)
   const remove = useStore((s) => s.remove)
   const [query, setQuery] = useState('')
-  const [openId, setOpenId] = useState<string | null>(null)
+  const openId = useUi((s) => s.noteId)
+  const setOpenId = useUi((s) => s.openNote)
 
   const all = useMemo(() => live(table), [table])
   const notes = useMemo(() => listNotes(all, query), [all, query])
