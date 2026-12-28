@@ -87,6 +87,7 @@ src/lib/          Logic with no React: the part that carries the tests
   habits.ts       Streaks, week counts
   notes.ts        Note title, preview and search
   search.ts       Search over tasks, blocks and notes; what counts as backlog
+  touchDrag.ts    Press-and-hold drag and drop for touch
   reminders.ts    Which reminders are due now
   focus.ts        Focus-timer session store
   notify.ts, push.ts, useReminders.ts   Notifications
@@ -147,19 +148,17 @@ reorder, reminders while the app is open, JSON export, PWA shell.
 
 Confirmed by the owner on real devices (2026-12-28): sign-in, sync between Mac
 and iPhone, the installed Home Screen app, and the voice button on the phone.
-**Not yet confirmed:** touch-dragging blocks on the phone, and the set-password
-screen.
+**Not yet confirmed on a real phone:** press-and-hold dragging (tasks, and
+drawing a block), touch-dragging blocks, and the set-password screen.
 
 Written but never run: push reminders to a closed app (`push.ts`,
 `send-reminders`); see docs/SETUP.md step 4.
 
-Not built: calendar overlay, weekly stats, Jira API sync, Mac menu-bar shell,
-AI capture. Known gaps: reordering and dragging a task onto the timeline use
-mouse drag (on a phone use the Block button); touch-dragging blocks and the
-voice button are untested on a real iPhone (the keyboard's dictation key works
-in the capture box regardless).
+Not built (stretch goals): calendar overlay, Jira API sync, Mac menu-bar shell,
+closed-app push. Also not built: weekly stats, AI capture.
 
-Feature requests waiting to be built are in PRD.md → "Requested next".
+What was asked for, what is built, the stretch goals and unchosen ideas are in
+PRD.md → "Requested next".
 
 Next steps: the features in PRD.md → "Requested next", then push reminders
 (docs/SETUP.md step 4).

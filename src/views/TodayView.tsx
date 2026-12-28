@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { DayHabits } from '../components/DayHabits'
 import { Icon } from '../components/Icon'
 import { Timeline } from '../components/Timeline'
-import { TaskRow } from '../components/TaskRow'
+import { TASK_DRAG_TYPE, TaskRow } from '../components/TaskRow'
 import { addDays, formatDay, formatDuration, formatShortDate, formatWeek, weekStart } from '../lib/dates'
 import { partitionDay } from '../lib/day'
 import { isBacklog } from '../lib/search'
@@ -339,7 +339,12 @@ export function TodayView() {
                   key={t.id}
                   className="chip shrink-0 cursor-pointer border border-dashed border-zinc-300 bg-transparent py-1 dark:border-zinc-700 dark:bg-transparent"
                   onClick={() => scheduleTask(t.id, date)}
-                  title="Give it a time"
+                  title="Tap to pick a time, or hold and drag onto the timeline"
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData(TASK_DRAG_TYPE, t.id)
+                    e.dataTransfer.effectAllowed = 'move'
+                  }}
                 >
                   <Icon name="plus" size={12} />
                   {t.title}

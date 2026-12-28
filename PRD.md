@@ -207,13 +207,27 @@ Not started: P2.
    from what was typed; time and length are part of the form, for new and
    existing tasks.
 
-Still open, each needing something outside the code:
+9. _Built 2026-12-28, not yet tried on a real phone._ **Dragging by touch.**
+   Press and hold a task, then drag: reorder the list, drop onto the timeline,
+   move between days in the week. Press and hold empty timeline to draw a block.
+
+### Stretch goals (owner's call, 2026-12-28)
+
+Each needs something outside the code:
 
 - Push reminders to a closed app: keys and a function deploy (docs/SETUP.md step 4).
 - Calendar overlay (Google/iCloud): needs a Google Cloud OAuth client.
 - Jira ticket sync: needs a Jira API token, used server-side.
 - Mac menu-bar shell: needs the Rust/Tauri toolchain.
-- Touch: dragging a task onto the timeline and drawing a block.
+
+### Ideas offered, none chosen yet (2026-12-28)
+
+Planning: workload check with working hours; auto-rollover of unfinished tasks;
+day templates; estimate vs actual. Doing: Now mode; swipe actions on the phone;
+snooze; subtask progress on the row. Review: weekly review; daily journal line.
+Notes: links to tasks and projects, turn a line into a task; checklists and
+pinning. Capture: paste a list; add from an iOS Shortcut. Safety: trash with
+restore; import from Reminders or Todoist; shortcut cheat sheet; accent colour.
 
 ## 16. Decisions
 

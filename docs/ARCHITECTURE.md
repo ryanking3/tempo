@@ -170,6 +170,20 @@ gives it that day and time; dropping it on a day's header only changes the day.
 Below a minimum column width the days scroll sideways. The arrows and ← → move
 a week at a time.
 
+### Drag and drop by touch (`touchDrag.ts`)
+
+Drop targets are written once, for the browser's drag-and-drop events. Those
+only run reliably for a mouse, so `installTouchDrag` (called once in
+`main.tsx`) turns a press-and-hold on any `draggable` element into the same
+`dragstart`, `dragover` and `drop` events, built with a real `DataTransfer`,
+while a clone of the element follows the finger. Moving before the hold
+completes is treated as a scroll. So anything made `draggable` with an
+`onDragStart` works by touch with no extra code.
+
+Drawing a block is separate, in `Timeline`: a press-and-hold on empty space
+starts the draw, and from then on the grid cancels `touchmove` so the day does
+not scroll under it.
+
 ### Task form (`TaskEditor.tsx`)
 
 One form for every field, including the time and length the task is blocked

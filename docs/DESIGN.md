@@ -69,8 +69,8 @@ overflow, each screen opening at its top).
 
 ## Known gaps
 
-- Reordering and dragging a task onto the timeline need a mouse; on a phone the
-  clock button and the "No time yet" strip do the same job.
+- Dragging by touch (press and hold) is tested with emulated touch only, not
+  yet on a real iPhone.
 - Touch-dragging blocks is unconfirmed on a real iPhone (the voice button works).
 - The planned list is in manual order, not time order, once tasks have times.
 - No workload warning when more is planned than the day can hold.

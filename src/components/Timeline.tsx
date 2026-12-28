@@ -9,6 +9,7 @@ import { undoable } from '../lib/undo'
 import { BlockEditor } from './BlockEditor'
 import { Icon } from './Icon'
 import { InlineAdd } from './InlineAdd'
+import { HOLD_MS } from '../lib/touchDrag'
 import { TASK_DRAG_TYPE } from './TaskRow'
 
 const HOUR_H = 52
@@ -83,6 +84,28 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
   /** A block being drawn by dragging on empty space: the minute pressed and the minute under the pointer. */
   const [draw, setDraw] = useState<{ date: string; anchor: number; end: number; startY: number; moved: boolean } | null>(null)
   const justDrew = useRef(false)
+  const grid = useRef<HTMLDivElement>(null)
+  /** A finger resting on empty space: becomes a drawn block if it stays put for the hold time. */
+  const hold = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null)
+  const drawing = useRef(false)
+  useEffect(() => {
+    drawing.current = draw !== null
+  }, [draw])
+
+  // Once a block is being drawn by touch, the finger must not scroll the day.
+  useEffect(() => {
+    const el = grid.current
+    if (!el) return
+    const block = (e: TouchEvent) => {
+      if (drawing.current) e.preventDefault()
+    }
+    el.addEventListener('touchmove', block, { passive: false })
+    return () => el.removeEventListener('touchmove', block)
+  }, [])
+  const cancelHold = () => {
+    if (hold.current) clearTimeout(hold.current.timer)
+    hold.current = null
+  }
 
   const n = dates.length
   const week = n > 1
@@ -265,23 +288,42 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
       )}
 
       <div
+        ref={grid}
         className="relative"
         style={{ height: px(DAY), minWidth }}
         onPointerDown={(e) => {
           const onEmpty = Boolean((e.target as HTMLElement).dataset.hour)
-          // Mouse only: on touch, a drag on empty space scrolls the day.
-          if (!onEmpty || e.pointerType !== 'mouse' || e.button !== 0) return
-          e.currentTarget.setPointerCapture(e.pointerId)
+          if (!onEmpty || e.button !== 0) return
           const at = pointAt(e.clientX, e.clientY)
           const anchor = snap(at.min)
-          setDraw({ date: at.date, anchor, end: anchor, startY: e.clientY, moved: false })
+          const startDraw = (moved: boolean) =>
+            setDraw({ date: at.date, anchor, end: moved ? Math.min(DAY, anchor + 30) : anchor, startY: e.clientY, moved })
+          if (e.pointerType === 'mouse') {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            startDraw(false)
+            return
+          }
+          // Touch: a drag scrolls the day, so drawing starts only after a press-and-hold.
+          const { clientX: x, clientY: y } = e
+          hold.current = {
+            x,
+            y,
+            timer: setTimeout(() => {
+              hold.current = null
+              navigator.vibrate?.(10)
+              // Shows a half-hour block straight away, so the hold visibly did something.
+              startDraw(true)
+            }, HOLD_MS),
+          }
         }}
         onPointerMove={(e) => {
+          if (hold.current && Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 10) cancelHold()
           if (!draw) return
           const end = Math.max(0, Math.min(DAY, snap(pointAt(e.clientX, e.clientY).min)))
           setDraw({ ...draw, end, moved: draw.moved || Math.abs(e.clientY - draw.startY) > 4 })
         }}
         onPointerUp={() => {
+          cancelHold()
           if (!draw) return
           if (draw.moved) {
             const start = Math.min(draw.anchor, draw.end)
@@ -292,7 +334,10 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
           }
           setDraw(null)
         }}
-        onPointerCancel={() => setDraw(null)}
+        onPointerCancel={() => {
+          cancelHold()
+          setDraw(null)
+        }}
         onClick={(e) => {
           if (justDrew.current) {
             justDrew.current = false
