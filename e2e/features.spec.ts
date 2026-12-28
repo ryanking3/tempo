@@ -94,7 +94,7 @@ test('a focus session counts down and logs its time on the task', async ({ page 
   await page.clock.install({ time: new Date(2026, 11, 28, 10, 0) })
   await page.reload()
   await capture(page, 'Deep work')
-  await page.getByTestId('task-row').getByText('Deep work').click()
+  await page.getByRole('button', { name: 'Details for Deep work' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Focus' }).click()
 
   const bar = page.getByTestId('focus-bar')
@@ -116,7 +116,7 @@ test('stopping a focus session early logs the minutes worked', async ({ page }) 
   await page.clock.install({ time: new Date(2026, 11, 28, 10, 0) })
   await page.reload()
   await capture(page, 'Deep work')
-  await page.getByTestId('task-row').getByText('Deep work').click()
+  await page.getByRole('button', { name: 'Details for Deep work' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Focus' }).click()
   await page.clock.runFor('07:30')
   await page.getByTestId('focus-bar').getByRole('button', { name: 'Stop' }).click()
@@ -212,7 +212,7 @@ test('completing a task can be undone from the toast', async ({ page }) => {
 
 test('deleting a task can be undone', async ({ page }) => {
   await capture(page, 'Draft report at 11:00 1h')
-  await page.getByTestId('task-row').getByText('Draft report').click()
+  await page.getByRole('button', { name: 'Details for Draft report' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByTestId('task-row')).toHaveCount(0)
   await expect(page.getByTestId('block')).toHaveCount(0)
@@ -326,4 +326,26 @@ test('dragging across the timeline draws a block, which can be given to a task',
   await expect(page.getByTestId('block')).toContainText('Write proposal')
   await expect(page.getByTestId('block')).toContainText('14:00–15:30')
   await expect(page.getByTestId('task-row')).toContainText('14:00')
+})
+
+test('a task is renamed in place by clicking its title', async ({ page }) => {
+  await capture(page, 'Buy mlk at 10:00')
+  await page.getByTestId('task-row').getByText('Buy mlk').click()
+  const input = page.getByLabel('Task title')
+  await expect(input).toBeFocused()
+  await input.fill('Buy milk')
+  await input.press('Enter')
+  await expect(titles(page)).toHaveText(['Buy milk'])
+  await expect(page.getByTestId('block')).toContainText('Buy milk')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  // Escape cancels, and an empty title keeps the old one.
+  await page.getByTestId('task-row').getByText('Buy milk').click()
+  await page.getByLabel('Task title').fill('Something else')
+  await page.keyboard.press('Escape')
+  await expect(titles(page)).toHaveText(['Buy milk'])
+  await page.getByTestId('task-row').getByText('Buy milk').click()
+  await page.getByLabel('Task title').fill('   ')
+  await page.keyboard.press('Enter')
+  await expect(titles(page)).toHaveText(['Buy milk'])
 })

@@ -130,7 +130,7 @@ test('a task for tomorrow shows in Upcoming, and Plan day pulls in the backlog',
 
 test('the editor sets a Jira link and a repeat', async ({ page }) => {
   await capture(page, 'Fix login POD-123')
-  await page.getByTestId('task-row').getByText('Fix login POD-123').click()
+  await page.getByRole('button', { name: 'Details for Fix login POD-123' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Jira key or link').fill('https://example.atlassian.net/browse/POD-123')
   await dialog.getByLabel('Repeat').selectOption('weekdays')

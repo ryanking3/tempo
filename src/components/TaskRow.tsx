@@ -27,6 +27,15 @@ interface Props {
 
 export function TaskRow({ task, hideDate, startMin, actions, below, hideArea, onReorder }: Props) {
   const [dropSide, setDropSide] = useState<'before' | 'after' | null>(null)
+  /** The title being typed while renaming in place, or null when not renaming. */
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const patch = useStore((s) => s.patch)
+  const commitRename = () => {
+    const title = renaming?.trim()
+    // An empty title keeps the old one.
+    if (title && title !== task.title) patch('tasks', task.id, { title })
+    setRenaming(null)
+  }
   const area = useStore((s) => (task.area_id ? s.data.areas[task.area_id] : undefined))
   const project = useStore((s) => (task.project_id ? s.data.projects[task.project_id] : undefined))
   const jiraBase = useStore((s) => s.settings.jiraBaseUrl)
@@ -55,7 +64,8 @@ export function TaskRow({ task, hideDate, startMin, actions, below, hideArea, on
         e.preventDefault()
         onReorder(id, side === 'after')
       }}
-      draggable={!task.done}
+      // Not draggable while renaming, so the text can be selected with the mouse.
+      draggable={!task.done && renaming === null}
       onDragStart={(e) => {
         e.dataTransfer.setData(TASK_DRAG_TYPE, task.id)
         e.dataTransfer.effectAllowed = 'move'
@@ -85,16 +95,36 @@ export function TaskRow({ task, hideDate, startMin, actions, below, hideArea, on
       </button>
 
       <div className="min-w-0 flex-1">
-      <button className="block w-full cursor-pointer text-left" onClick={() => editTask(task.id)}>
-        <div className={`text-sm break-words ${task.done ? 'text-zinc-400 line-through' : ''}`}>
-          {task.priority > 0 && (
-            <span className={`mr-1 font-bold ${PRIORITY_COLOR[task.priority]}`} title="Priority">
-              {'!'.repeat(task.priority)}
-            </span>
-          )}
-          {task.title}
-        </div>
-        <div className="mt-1 flex flex-wrap gap-1 empty:hidden">
+      {renaming !== null ? (
+        <input
+          className="input-quiet -mx-2 -my-1"
+          value={renaming}
+          onChange={(e) => setRenaming(e.target.value)}
+          onBlur={commitRename}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commitRename()
+            if (e.key === 'Escape') setRenaming(null)
+          }}
+          aria-label="Task title"
+          autoFocus
+        />
+      ) : (
+        <button
+          className="block w-full cursor-text text-left"
+          onClick={() => setRenaming(task.title)}
+          title="Click to rename"
+        >
+          <div className={`text-sm break-words ${task.done ? 'text-zinc-400 line-through' : ''}`}>
+            {task.priority > 0 && (
+              <span className={`mr-1 font-bold ${PRIORITY_COLOR[task.priority]}`} title="Priority">
+                {'!'.repeat(task.priority)}
+              </span>
+            )}
+            {task.title}
+          </div>
+        </button>
+      )}
+        <div className="mt-1 flex cursor-pointer flex-wrap gap-1 empty:hidden" onClick={() => editTask(task.id)}>
           {startMin !== undefined && (
             <span className="chip bg-indigo-50 text-indigo-700 tabular-nums dark:bg-indigo-950 dark:text-indigo-300" title="On the timeline">
               <Icon name="clock" size={11} />
@@ -134,11 +164,20 @@ export function TaskRow({ task, hideDate, startMin, actions, below, hideArea, on
               <span className="chip">{task.jira_key}</span>
             ))}
         </div>
-      </button>
       {below && <div className="mt-2 flex flex-wrap gap-1.5">{below}</div>}
       </div>
 
-      {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+      <div className="flex shrink-0 items-center">
+        {actions}
+        <button
+          className="flex h-8 w-7 cursor-pointer items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-100 hover:text-zinc-600 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
+          onClick={() => editTask(task.id)}
+          aria-label={`Details for ${task.title}`}
+          title="Notes, dates and more"
+        >
+          <Icon name="chevron-right" size={16} />
+        </button>
+      </div>
     </div>
   )
 }
