@@ -5,9 +5,9 @@ import { Timeline } from '../components/Timeline'
 import { TaskRow } from '../components/TaskRow'
 import { addDays, formatDay, formatDuration, formatShortDate } from '../lib/dates'
 import { partitionDay } from '../lib/day'
-import { blockTask, live, reorderTask, useStore } from '../lib/store'
+import { live, reorderTask, useStore } from '../lib/store'
 import type { Task } from '../lib/types'
-import { useNowMinutes, useTasks, useToday, useUi } from '../lib/ui'
+import { scheduleTask, useNowMinutes, useTasks, useToday, useUi } from '../lib/ui'
 
 /** Example lines that teach the capture syntax; tapping one fills the capture box. */
 const EXAMPLES = ['Call dentist tomorrow at 3pm 30m', 'Gym at 18:00 1h #personal', 'Pay rent due fri p1']
@@ -64,9 +64,9 @@ export function TodayView() {
     blockStart.has(t.id) ? undefined : (
       <button
         className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-indigo-600 dark:hover:bg-zinc-800"
-        onClick={() => blockTask(t.id, date)}
+        onClick={() => scheduleTask(t.id, date)}
         aria-label="Block"
-        title="Add to the timeline"
+        title="Give it a time"
       >
         <Icon name="clock" />
       </button>
@@ -250,8 +250,8 @@ export function TodayView() {
                 <button
                   key={t.id}
                   className="chip shrink-0 cursor-pointer border border-dashed border-zinc-300 bg-transparent py-1 dark:border-zinc-700 dark:bg-transparent"
-                  onClick={() => blockTask(t.id, date)}
-                  title="Add to the timeline"
+                  onClick={() => scheduleTask(t.id, date)}
+                  title="Give it a time"
                 >
                   <Icon name="plus" size={12} />
                   {t.title}

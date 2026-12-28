@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useMemo, useState } from 'react'
+import { BlockEditor } from './components/BlockEditor'
 import { FocusBar } from './components/FocusBar'
 import { Icon, type IconName } from './components/Icon'
 import { PlanDay } from './components/PlanDay'
@@ -94,7 +95,8 @@ function AreaFilter() {
 }
 
 function Shell({ email }: { email: string | null }) {
-  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, draft } = useUi()
+  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, draft, scheduling, setScheduling } =
+    useUi()
   useReminders()
   const status = useStore((s) => s.syncStatus)
   // A readable column: wide for the two-pane day, narrower for single lists.
@@ -213,6 +215,8 @@ function Shell({ email }: { email: string | null }) {
       {editingTaskId && <TaskEditor id={editingTaskId} onClose={() => editTask(null)} />}
       {planning && <PlanDay onClose={() => setPlanning(false)} />}
       {reviewing && <ReviewDay onClose={() => setReviewing(false)} />}
+      {/* Last, so it sits above Plan day when opened from there. */}
+      {scheduling && <BlockEditor draft={scheduling} onClose={() => setScheduling(null)} />}
     </div>
   )
 }

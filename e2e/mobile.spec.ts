@@ -34,6 +34,7 @@ test('on a phone, tasks without a time can be added from the timeline tab, and n
   await page.getByRole('tab', { name: 'timeline' }).click()
   const strip = page.getByLabel('Not on the timeline')
   await strip.getByRole('button', { name: 'Review pull requests' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
   await expect(page.getByTestId('block')).toContainText('Review pull requests')
   await expect(strip.getByRole('button')).toHaveCount(1)
 

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Icon } from './Icon'
 
 interface Props {
@@ -12,9 +12,13 @@ interface Props {
 
 /** Centered dialog on desktop, bottom sheet on a phone. */
 export function Modal({ title, onClose, children, footer, compact }: Props) {
+  const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key !== 'Escape') return
+      // With dialogs stacked, Escape closes only the one on top.
+      const open = document.querySelectorAll('[role="dialog"]')
+      if (open[open.length - 1] === ref.current) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -28,6 +32,7 @@ export function Modal({ title, onClose, children, footer, compact }: Props) {
       }}
     >
       <div
+        ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={title}

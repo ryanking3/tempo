@@ -180,12 +180,18 @@ Not started: P2.
    it was not found in use, so the fix is discoverability: consider editing the
    title in place in the list, and a visible edit affordance on the row.
 
-4. **Choose the time when blocking a task.** "Set time" in Plan day, the clock
+4. _Built 2026-12-28._ **Choose the time when blocking a task.** "Set time" in Plan day, the clock
    button on a task row and the "+" chips on the phone's timeline tab all drop
    the task into the next free slot (in practice, right now) without asking.
    They should open a small picker for start time and length first, as Google
    Calendar does, with the next free slot only as the suggested default.
    Auto-block keeps placing without asking.
+
+5. _Partly built 2026-12-28._ **Easier ways to give things a time.** Built:
+   dragging across the timeline with a mouse draws a block, and the dialog that
+   follows can give it to one of the day's tasks. Still open: dragging a task
+   onto the timeline by touch, and drawing a block by touch (on a phone a drag
+   on empty space scrolls the day).
 
 ## 16. Decisions
 

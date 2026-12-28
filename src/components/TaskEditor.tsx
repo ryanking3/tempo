@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { addDays, formatDuration } from '../lib/dates'
 import { useFocus } from '../lib/focus'
-import { addTask, blockTask, deleteTask, live, toggleTask, useStore } from '../lib/store'
+import { addTask, deleteTask, live, toggleTask, useStore } from '../lib/store'
 import type { Recurrence, Task } from '../lib/types'
-import { jiraHref, parseJiraInput, useAreas, useToday } from '../lib/ui'
+import { jiraHref, parseJiraInput, scheduleTask, useAreas, useToday } from '../lib/ui'
 import { undoable } from '../lib/undo'
 import { AutoTextarea } from './AutoTextarea'
 import { Icon } from './Icon'
@@ -77,8 +77,8 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
           <button
             className="btn"
             onClick={() => {
-              blockTask(id, task.scheduled_date ?? today)
               onClose()
+              scheduleTask(id, task.scheduled_date ?? today)
             }}
           >
             <Icon name="clock" size={15} />

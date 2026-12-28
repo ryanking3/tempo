@@ -257,3 +257,73 @@ test('arrow keys move between days and T returns to today', async ({ page }) => 
   await page.keyboard.press('t')
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
 })
+
+test('blocking a task asks for its start and length', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 28, 9, 40) })
+  await page.reload()
+  await capture(page, 'Write proposal')
+  await page.getByRole('button', { name: 'Block' }).click()
+
+  const dialog = page.getByRole('dialog')
+  // The next free slot is only the suggestion.
+  await expect(dialog.getByLabel('Start')).toHaveValue('09:45')
+  await expect(dialog.getByLabel('Length')).toHaveValue('30')
+  await dialog.getByLabel('Start').fill('14:00')
+  await dialog.getByLabel('Length').selectOption('90')
+  await expect(dialog.getByTestId('block-range')).toHaveText('14:00 to 15:30')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  await expect(page.getByTestId('block')).toContainText('14:00–15:30')
+  const row = page.getByTestId('task-row')
+  await expect(row).toContainText('14:00')
+  // A task with no estimate takes the block's length.
+  await expect(row).toContainText('1h 30m')
+})
+
+test('cancelling the time picker places nothing', async ({ page }) => {
+  await capture(page, 'Write proposal')
+  await page.getByRole('button', { name: 'Block' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByTestId('block')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Block' })).toBeVisible()
+})
+
+test('Set time in Plan day opens the picker above it, and Escape closes one dialog at a time', async ({ page }) => {
+  await capture(page, 'Write proposal')
+  await page.getByRole('button', { name: 'Plan day' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Set time' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(2)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await expect(page.getByRole('dialog')).toContainText('Plan today')
+
+  await page.getByRole('dialog').getByRole('button', { name: 'Set time' }).click()
+  await page.getByRole('dialog').last().getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Set time' })).toHaveCount(0)
+})
+
+test('dragging across the timeline draws a block, which can be given to a task', async ({ page }) => {
+  await capture(page, 'Write proposal')
+  const hour = page.getByTestId('timeline').locator('[data-hour="14"]')
+  await hour.scrollIntoViewIfNeeded()
+  const box = (await hour.boundingBox())!
+  // One hour is 52px tall: drag from 14:00 down an hour and a half.
+  await page.mouse.move(box.x + 200, box.y + 1)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 200, box.y + 40, { steps: 4 })
+  await expect(page.getByTestId('draw-ghost')).toBeVisible()
+  await page.mouse.move(box.x + 200, box.y + 79, { steps: 4 })
+  await page.mouse.up()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toHaveCount(1)
+  await expect(dialog.getByTestId('block-range')).toHaveText('14:00 to 15:30')
+  await dialog.getByLabel('Task').selectOption({ label: 'Write proposal' })
+  await expect(dialog.getByLabel('Label')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  await expect(page.getByTestId('block')).toContainText('Write proposal')
+  await expect(page.getByTestId('block')).toContainText('14:00–15:30')
+  await expect(page.getByTestId('task-row')).toContainText('14:00')
+})

@@ -42,7 +42,12 @@ test('an undated task lands on today and in the inbox, and can be blocked', asyn
   await expect(page.getByTestId('inbox-count').first()).toHaveText('1')
 
   await expect(page.getByTestId('block')).toHaveCount(0)
+  // Blocking asks for a time first; nothing is placed until it is saved.
   await page.getByRole('button', { name: 'Block' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Buy milk')
+  await expect(page.getByTestId('block')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByTestId('block')).toContainText('Buy milk')
 })
 

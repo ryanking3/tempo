@@ -3,7 +3,7 @@ import { formatDay, formatDuration, formatTime } from '../lib/dates'
 import { partitionDay } from '../lib/day'
 import { blockTask, live, useStore } from '../lib/store'
 import type { Task } from '../lib/types'
-import { useTasks, useToday, useUi } from '../lib/ui'
+import { scheduleTask, useTasks, useToday, useUi } from '../lib/ui'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
 
@@ -102,7 +102,7 @@ export function PlanDay({ onClose }: { onClose: () => void }) {
                   {formatTime(blockStart.get(t.id)!)}
                 </span>
               ) : (
-                <button className="btn px-2 py-1 text-xs" onClick={() => blockTask(t.id, date)}>
+                <button className="btn px-2 py-1 text-xs" onClick={() => scheduleTask(t.id, date)}>
                   Set time
                 </button>
               )}

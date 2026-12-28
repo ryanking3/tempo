@@ -3,9 +3,9 @@ import { formatTime } from '../lib/dates'
 import { assignColumns, clampStart, DAY, snap, SNAP } from '../lib/layout'
 import { blockTask, live, toggleTask, useStore } from '../lib/store'
 import type { Block } from '../lib/types'
-import { useNowMinutes, useToday } from '../lib/ui'
+import { useNowMinutes, useToday, type BlockDraft } from '../lib/ui'
 import { undoable } from '../lib/undo'
-import { BlockEditor, type BlockDraft } from './BlockEditor'
+import { BlockEditor } from './BlockEditor'
 import { Icon } from './Icon'
 import { TASK_DRAG_TYPE } from './TaskRow'
 
@@ -37,6 +37,9 @@ export function Timeline({ date, active = true }: { date: string; active?: boole
   const [drag, setDrag] = useState<Drag | null>(null)
   const [editing, setEditing] = useState<BlockDraft | null>(null)
   const [dropAt, setDropAt] = useState<number | null>(null)
+  /** A block being drawn by dragging on empty space: the minute pressed and the minute under the pointer. */
+  const [draw, setDraw] = useState<{ anchor: number; end: number; startY: number; moved: boolean } | null>(null)
+  const justDrew = useRef(false)
 
   const blocks = useMemo(
     () =>
@@ -117,7 +120,36 @@ export function Timeline({ date, active = true }: { date: string; active?: boole
         ref={grid}
         className="relative"
         style={{ height: px(DAY) }}
+        onPointerDown={(e) => {
+          const onEmpty = e.target === e.currentTarget || Boolean((e.target as HTMLElement).dataset.hour)
+          // Mouse only: on touch, a drag on empty space scrolls the day.
+          if (!onEmpty || e.pointerType !== 'mouse' || e.button !== 0) return
+          e.currentTarget.setPointerCapture(e.pointerId)
+          const anchor = snap(minuteAt(e.clientY))
+          setDraw({ anchor, end: anchor, startY: e.clientY, moved: false })
+        }}
+        onPointerMove={(e) => {
+          if (!draw) return
+          const end = Math.max(0, Math.min(DAY, snap(minuteAt(e.clientY))))
+          setDraw({ ...draw, end, moved: draw.moved || Math.abs(e.clientY - draw.startY) > 4 })
+        }}
+        onPointerUp={() => {
+          if (!draw) return
+          if (draw.moved) {
+            const start = Math.min(draw.anchor, draw.end)
+            const duration = Math.max(SNAP, Math.abs(draw.end - draw.anchor))
+            setEditing({ date, start_min: clampStart(start, duration), duration_min: duration })
+            // The click that follows this release must not open a second editor.
+            justDrew.current = true
+          }
+          setDraw(null)
+        }}
+        onPointerCancel={() => setDraw(null)}
         onClick={(e) => {
+          if (justDrew.current) {
+            justDrew.current = false
+            return
+          }
           if (e.target !== e.currentTarget && !(e.target as HTMLElement).dataset.hour) return
           const start = clampStart(Math.floor(minuteAt(e.clientY) / 30) * 30, 30)
           setEditing({ date, start_min: start, duration_min: 30 })
@@ -165,8 +197,22 @@ export function Timeline({ date, active = true }: { date: string; active?: boole
             className="pointer-events-none absolute right-3 text-center text-xs text-zinc-400"
             style={{ top: px((date === today ? Math.ceil(now / 60) * 60 : 9 * 60) + 20), left: GUTTER }}
           >
-            Nothing blocked. Click a time to add a block, or use the clock on a task.
+            Nothing here yet. Drag across a time to block it, or use the clock on a task.
           </p>
+        )}
+
+        {draw?.moved && (
+          <div
+            className="pointer-events-none absolute right-3 z-20 rounded-md border border-indigo-400 bg-indigo-500/20 px-2 pt-1 text-[10px] text-indigo-700 tabular-nums dark:text-indigo-200"
+            style={{
+              top: px(Math.min(draw.anchor, draw.end)),
+              height: Math.max(px(Math.abs(draw.end - draw.anchor)), 4),
+              left: GUTTER,
+            }}
+            data-testid="draw-ghost"
+          >
+            {formatTime(Math.min(draw.anchor, draw.end))}–{formatTime(Math.max(draw.anchor, draw.end))}
+          </div>
         )}
 
         {dropAt !== null && (

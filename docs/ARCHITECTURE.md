@@ -140,10 +140,21 @@ A 24-hour column, 52 px per hour. Blocks are absolutely positioned from
 `start_min` and `duration_min`. Dragging uses pointer events with pointer
 capture: the body moves, the bottom 8 px resizes, both snap to 15 minutes and
 are written once on release. A press without movement opens the block editor.
-Overlapping blocks are placed side by side by `assignColumns`. Tasks are added
-by dropping a row on the timeline (HTML drag and drop), the row's **Block**
-button, or **Auto-block** in Plan day; the last two use `nextFreeSlot`, which
-starts from now on today and 09:00 on other days.
+Overlapping blocks are placed side by side by `assignColumns`.
+
+Ways a block is made:
+
+- **Asking first** (`scheduleTask` in `ui.ts`): a task row's clock button, "Set
+  time" in Plan day, "Block time" in the task editor and the phone's "No time
+  yet" chips open `BlockEditor` with the next free slot as a suggestion.
+  Nothing is placed until Save. A task with no estimate takes the block's length.
+- **Drawing:** dragging across empty timeline with a mouse draws a block, then
+  opens the same dialog, where it can be a label or one of the day's untimed
+  tasks. A plain click makes a 30-minute block at that time.
+- **Without asking** (`blockTask` in `store.ts`): dropping a task row on the
+  timeline, and **Auto-block** in Plan day, which fills free slots.
+
+`nextFreeSlot` starts from now on today and 09:00 on other days.
 
 ### Recurring tasks (`recurrence.ts`)
 

@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { nowMinutes, todayISO } from './dates'
+import { nextFreeSlot } from './layout'
 import { live, useStore } from './store'
 import type { Area, Task } from './types'
+
+/** An existing block by id, or where a new one would go (optionally for a task). */
+export type BlockDraft =
+  | { id: string }
+  | { date: string; start_min: number; duration_min: number; task_id?: string }
 
 export type View = 'today' | 'inbox' | 'upcoming' | 'habits' | 'areas' | 'settings'
 
@@ -15,6 +21,9 @@ interface UiState {
   reviewing: boolean
   /** Text in the quick-capture box; shared so other parts of the UI can fill it. */
   draft: string
+  /** The block being scheduled from outside the timeline (a task's clock button, Plan day). */
+  scheduling: BlockDraft | null
+  setScheduling: (b: BlockDraft | null) => void
   setDraft: (d: string) => void
   setView: (v: View) => void
   setDate: (d: string | null) => void
@@ -30,6 +39,8 @@ export const useUi = create<UiState>()((set) => ({
   planning: false,
   reviewing: false,
   draft: '',
+  scheduling: null,
+  setScheduling: (scheduling) => set({ scheduling }),
   setDraft: (draft) => set({ draft }),
   setView: (view) => set({ view }),
   setDate: (date) => set({ date }),
@@ -97,4 +108,23 @@ export function parseJiraInput(value: string): Pick<Task, 'jira_key' | 'jira_url
   const m = JIRA_URL.exec(v)
   if (m) return { jira_key: m[1], jira_url: v }
   return { jira_key: v.toUpperCase(), jira_url: null }
+}
+
+/**
+ * Opens the time picker for a task on a day. The next free slot is only the
+ * suggestion; nothing is placed until it is saved.
+ */
+export function scheduleTask(taskId: string, date: string): void {
+  const { data } = useStore.getState()
+  const task = data.tasks[taskId]
+  if (!task) return
+  const day = live(data.blocks).filter((b) => b.date === date)
+  const existing = day.find((b) => b.task_id === taskId)
+  const duration = task.estimate_min ?? 30
+  const from = date === todayISO() ? nowMinutes() : 9 * 60
+  useUi.getState().setScheduling(
+    existing
+      ? { id: existing.id }
+      : { date, start_min: nextFreeSlot(day, from, duration), duration_min: duration, task_id: taskId },
+  )
 }
