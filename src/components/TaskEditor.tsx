@@ -1,31 +1,87 @@
 import { useMemo, useState } from 'react'
-import { addDays, formatDuration } from '../lib/dates'
+import { addDays, formatDuration, formatTime } from '../lib/dates'
 import { useFocus } from '../lib/focus'
-import { addTask, deleteTask, live, toggleTask, useStore } from '../lib/store'
+import { clampStart } from '../lib/layout'
+import { addBlock, addTask, deleteTask, live, moveTaskToDay, toggleTask, useStore } from '../lib/store'
 import type { Recurrence, Task } from '../lib/types'
-import { jiraHref, parseJiraInput, scheduleTask, useAreas, useToday } from '../lib/ui'
+import { jiraHref, parseJiraInput, useAreas, useToday, type NewTask } from '../lib/ui'
 import { undoable } from '../lib/undo'
 import { AutoTextarea } from './AutoTextarea'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
 
-export function TaskEditor({ id, onClose }: { id: string; onClose: () => void }) {
-  const task = useStore((s) => s.data.tasks[id])
+const LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240]
+
+const toMinutes = (hhmm: string): number => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
+
+const blank = (initial: NewTask): Task => ({
+  id: '',
+  updated_at: '',
+  deleted: false,
+  title: '',
+  notes: '',
+  area_id: null,
+  project_id: null,
+  parent_id: null,
+  done: false,
+  done_at: null,
+  due_date: null,
+  scheduled_date: null,
+  priority: 0,
+  estimate_min: null,
+  jira_key: null,
+  jira_url: null,
+  recurrence: null,
+  sort: 0,
+  created_at: '',
+  spent_min: 0,
+  ...initial,
+})
+
+interface Slot {
+  start_min: number
+  duration_min: number
+}
+
+/**
+ * Every detail of a task in one form, including the time it is blocked for.
+ * With `id` it edits that task and saves as you go; with `initial` it is a new
+ * task that is only created by "Add task".
+ */
+export function TaskEditor({ id, initial, onClose }: { id?: string; initial?: NewTask; onClose: () => void }) {
+  const stored = useStore((s) => (id ? s.data.tasks[id] : undefined))
   const tasks = useStore((s) => s.data.tasks)
+  const blocks = useStore((s) => s.data.blocks)
   const projectsTable = useStore((s) => s.data.projects)
   const jiraBase = useStore((s) => s.settings.jiraBaseUrl)
   const focusMin = useStore((s) => s.settings.focusMin)
   const startFocus = useFocus((s) => s.start)
   const patch = useStore((s) => s.patch)
+  const remove = useStore((s) => s.remove)
   const areas = useAreas()
   const today = useToday()
   const [subtask, setSubtask] = useState('')
+  const [draft, setDraft] = useState<Task>(() => blank(initial ?? {}))
+  const [draftSlot, setDraftSlot] = useState<Slot | null>(initial?.slot ?? null)
+
+  const task = id ? stored : draft
+  /** The task's block on the day it is planned for, when it has one. */
+  const scheduled = task?.scheduled_date
+  const block = useMemo(
+    () => (id && scheduled ? live(blocks).find((b) => b.task_id === id && b.date === scheduled) : undefined),
+    [blocks, id, scheduled],
+  )
 
   const subtasks = useMemo(
     () =>
-      live(tasks)
-        .filter((t) => t.parent_id === id)
-        .sort((a, b) => a.sort - b.sort),
+      id
+        ? live(tasks)
+            .filter((t) => t.parent_id === id)
+            .sort((a, b) => a.sort - b.sort)
+        : [],
     [tasks, id],
   )
   const projects = useMemo(
@@ -34,9 +90,54 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
   )
 
   if (!task || task.deleted) return null
-  const set = (changes: Partial<Task>) => patch('tasks', id, changes)
-  const href = jiraHref(task, jiraBase)
 
+  const set = (changes: Partial<Task>) => (id ? patch('tasks', id, changes) : setDraft((d) => ({ ...d, ...changes })))
+  const slot: Slot | null = id ? (block ?? null) : draftSlot
+  const length = slot?.duration_min ?? task.estimate_min ?? 30
+
+  /** Changes the day. An existing task takes its time block along; "Someday" drops it. */
+  const setWhen = (date: string | null) => {
+    if (!id) {
+      set({ scheduled_date: date })
+      if (!date) setDraftSlot(null)
+    } else if (date) {
+      moveTaskToDay(id, date)
+    } else {
+      if (block) remove('blocks', block.id)
+      set({ scheduled_date: null })
+    }
+  }
+
+  /** Sets, moves or clears the time. Giving a time to an undated task plans it for today. */
+  const setSlot = (next: Slot | null) => {
+    const date = task.scheduled_date ?? today
+    if (!id) {
+      setDraftSlot(next)
+      if (next && !task.scheduled_date) set({ scheduled_date: date })
+    } else if (!next) {
+      if (block) remove('blocks', block.id)
+    } else if (block) {
+      patch('blocks', block.id, next)
+    } else {
+      if (!task.scheduled_date) set({ scheduled_date: date })
+      addBlock({ date, ...next, task_id: id, label: '' })
+    }
+    // A task with no estimate takes its block's length.
+    if (next && !task.estimate_min) set({ estimate_min: next.duration_min })
+  }
+
+  const create = () => {
+    const { id: _id, updated_at: _updated, created_at: _created, sort: _sort, ...fields } = draft
+    const title = fields.title.trim()
+    if (!title) return
+    const created = addTask({ ...fields, title })
+    if (draftSlot && created.scheduled_date) {
+      addBlock({ date: created.scheduled_date, ...draftSlot, task_id: created.id, label: '' })
+    }
+    onClose()
+  }
+
+  const href = jiraHref(task, jiraBase)
   const WHEN: [string, string | null][] = [
     ['Today', today],
     ['Tomorrow', addDays(today, 1)],
@@ -46,69 +147,80 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
 
   return (
     <Modal
-      title="Task"
+      title={id ? 'Task' : 'New task'}
       compact
       onClose={onClose}
       footer={
-        <>
-          <button
-            className="btn btn-danger px-2.5"
-            aria-label="Delete"
-            title="Delete task"
-            onClick={() => {
-              undoable(`Deleted “${task.title}”`, () => deleteTask(id))
-              onClose()
-            }}
-          >
-            <Icon name="trash" size={16} />
-          </button>
-          <span className="flex-1" />
-          <button
-            className="btn"
-            title={`Start a ${focusMin}-minute focus session`}
-            onClick={() => {
-              startFocus(id, focusMin)
-              onClose()
-            }}
-          >
-            <Icon name="target" size={15} />
-            Focus
-          </button>
-          <button
-            className="btn"
-            onClick={() => {
-              onClose()
-              scheduleTask(id, task.scheduled_date ?? today)
-            }}
-          >
-            <Icon name="clock" size={15} />
-            Block time
-          </button>
-          <button className="btn btn-primary" onClick={onClose}>
-            Done
-          </button>
-        </>
+        id ? (
+          <>
+            <button
+              className="btn btn-danger px-2.5"
+              aria-label="Delete"
+              title="Delete task"
+              onClick={() => {
+                undoable(`Deleted “${task.title}”`, () => deleteTask(id))
+                onClose()
+              }}
+            >
+              <Icon name="trash" size={16} />
+            </button>
+            <span className="flex-1" />
+            <button
+              className="btn"
+              title={`Start a ${focusMin}-minute focus session`}
+              onClick={() => {
+                startFocus(id, focusMin)
+                onClose()
+              }}
+            >
+              <Icon name="target" size={15} />
+              Focus
+            </button>
+            <button className="btn btn-primary" onClick={onClose}>
+              Done
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="flex-1" />
+            <button className="btn" onClick={onClose}>
+              Cancel
+            </button>
+            <button className="btn btn-primary" onClick={create} disabled={!task.title.trim()}>
+              Add task
+            </button>
+          </>
+        )
       }
     >
       <div className="space-y-4">
         <div className="flex items-start gap-3">
-          <button
-            role="checkbox"
-            aria-checked={task.done}
-            aria-label="Completed"
-            onClick={() => toggleTask(id)}
-            className={`mt-1 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 ${
-              task.done ? 'border-indigo-500 bg-indigo-500 text-white' : 'border-zinc-300 text-transparent dark:border-zinc-600'
-            }`}
-          >
-            <Icon name="check" size={12} />
-          </button>
+          {id && (
+            <button
+              role="checkbox"
+              aria-checked={task.done}
+              aria-label="Completed"
+              onClick={() => toggleTask(id)}
+              className={`mt-1 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 ${
+                task.done ? 'border-indigo-500 bg-indigo-500 text-white' : 'border-zinc-300 text-transparent dark:border-zinc-600'
+              }`}
+            >
+              <Icon name="check" size={12} />
+            </button>
+          )}
           <AutoTextarea
             className="w-full resize-none overflow-hidden bg-transparent text-lg leading-snug font-semibold outline-none placeholder:text-zinc-400"
             value={task.title}
             onChange={(e) => set({ title: e.target.value.replace(/\n/g, ' ') })}
-            placeholder="Task title"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                if (!id) create()
+              }
+            }}
+            placeholder={id ? 'Task title' : 'What needs doing?'}
             aria-label="Title"
+            autoFocus={!id}
           />
         </div>
 
@@ -128,7 +240,7 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
                 key={label}
                 aria-pressed={task.scheduled_date === value}
                 className={`btn px-2.5 py-1 text-xs ${task.scheduled_date === value ? 'btn-primary' : ''}`}
-                onClick={() => set({ scheduled_date: value })}
+                onClick={() => setWhen(value)}
               >
                 {label}
               </button>
@@ -137,10 +249,63 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
               type="date"
               className="input w-auto flex-1 py-1"
               value={task.scheduled_date ?? ''}
-              onChange={(e) => set({ scheduled_date: e.target.value || null })}
+              onChange={(e) => setWhen(e.target.value || null)}
               aria-label="Do on"
             />
           </div>
+          <div className="mt-2 grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+            <div>
+              <label className="label" htmlFor="t-time">
+                Time
+              </label>
+              <input
+                id="t-time"
+                type="time"
+                step={900}
+                className="input py-1.5"
+                value={slot ? formatTime(slot.start_min) : ''}
+                onChange={(e) =>
+                  setSlot(
+                    e.target.value ? { start_min: clampStart(toMinutes(e.target.value), length), duration_min: length } : null,
+                  )
+                }
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="t-length">
+                Length
+              </label>
+              <select
+                id="t-length"
+                className="input py-1.5"
+                value={length}
+                disabled={!slot}
+                onChange={(e) => slot && setSlot({ start_min: slot.start_min, duration_min: Number(e.target.value) })}
+              >
+                {[...new Set([...LENGTHS, length])]
+                  .sort((a, b) => a - b)
+                  .map((d) => (
+                    <option key={d} value={d}>
+                      {formatDuration(d)}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <button
+              className="btn btn-ghost h-[34px] px-2 text-zinc-400"
+              onClick={() => setSlot(null)}
+              disabled={!slot}
+              aria-label="Clear time"
+              title="No set time"
+            >
+              <Icon name="x" size={14} />
+            </button>
+          </div>
+          <p className="mt-1 text-xs text-zinc-500" data-testid="task-time">
+            {slot
+              ? `On the timeline ${formatTime(slot.start_min)} to ${formatTime(slot.start_min + slot.duration_min)}.`
+              : 'No set time. Pick one to put it on the timeline.'}
+          </p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -269,45 +434,47 @@ export function TaskEditor({ id, onClose }: { id: string; onClose: () => void })
           <p className="text-xs text-zinc-500">{formatDuration(task.spent_min)} of focus logged</p>
         )}
 
-        <div>
-          <div className="label">Subtasks</div>
-          {subtasks.map((st) => (
-            <div key={st.id} className="flex items-center gap-2 py-1">
+        {id && (
+          <div>
+            <div className="label">Subtasks</div>
+            {subtasks.map((st) => (
+              <div key={st.id} className="flex items-center gap-2 py-1">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-indigo-600"
+                  checked={st.done}
+                  onChange={() => toggleTask(st.id)}
+                  aria-label={`Complete ${st.title}`}
+                />
+                <input
+                  className={`input py-1 ${st.done ? 'text-zinc-400 line-through' : ''}`}
+                  value={st.title}
+                  onChange={(e) => patch('tasks', st.id, { title: e.target.value })}
+                  aria-label="Subtask title"
+                />
+                <button className="btn btn-ghost px-2" onClick={() => deleteTask(st.id)} aria-label="Delete subtask">
+                  <Icon name="x" size={14} />
+                </button>
+              </div>
+            ))}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!subtask.trim()) return
+                addTask({ title: subtask.trim(), parent_id: id, area_id: task.area_id })
+                setSubtask('')
+              }}
+            >
               <input
-                type="checkbox"
-                className="h-4 w-4 accent-indigo-600"
-                checked={st.done}
-                onChange={() => toggleTask(st.id)}
-                aria-label={`Complete ${st.title}`}
+                className="input mt-1 py-1"
+                value={subtask}
+                onChange={(e) => setSubtask(e.target.value)}
+                placeholder="Add subtask…"
+                aria-label="Add subtask"
               />
-              <input
-                className={`input py-1 ${st.done ? 'text-zinc-400 line-through' : ''}`}
-                value={st.title}
-                onChange={(e) => patch('tasks', st.id, { title: e.target.value })}
-                aria-label="Subtask title"
-              />
-              <button className="btn btn-ghost px-2" onClick={() => deleteTask(st.id)} aria-label="Delete subtask">
-                <Icon name="x" size={14} />
-              </button>
-            </div>
-          ))}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!subtask.trim()) return
-              addTask({ title: subtask.trim(), parent_id: id, area_id: task.area_id })
-              setSubtask('')
-            }}
-          >
-            <input
-              className="input mt-1 py-1"
-              value={subtask}
-              onChange={(e) => setSubtask(e.target.value)}
-              placeholder="Add subtask…"
-              aria-label="Add subtask"
-            />
-          </form>
-        </div>
+            </form>
+          </div>
+        )}
       </div>
     </Modal>
   )

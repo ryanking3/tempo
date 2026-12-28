@@ -80,6 +80,26 @@ export function QuickCapture() {
   }
 
   const voice = speechSupported()
+  const setCreating = useUi((s) => s.setCreating)
+
+  /** Opens the full form, filled in with whatever has been typed so far. */
+  const openDetails = () => {
+    setCreating({
+      title: parsed.title,
+      area_id: parsed.area_id ?? areaFilter,
+      scheduled_date: parsed.scheduled_date ?? (view === 'today' ? (viewDate ?? today) : null),
+      due_date: parsed.due_date,
+      priority: parsed.priority,
+      estimate_min: parsed.estimate_min,
+      jira_key: parsed.jira_key,
+      jira_url: parsed.jira_url,
+      recurrence: parsed.recurrence,
+      ...(parsed.start_min !== null
+        ? { slot: { start_min: parsed.start_min, duration_min: parsed.estimate_min ?? 30 } }
+        : {}),
+    })
+    setText('')
+  }
 
   return (
     <form
@@ -93,7 +113,13 @@ export function QuickCapture() {
         <Icon name="plus" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400" />
         <input
           ref={ref}
-          className={`input py-2.5 pl-10 ${voice ? 'pr-11' : ''}`}
+          className={`input py-2.5 pl-10 ${voice ? 'pr-20' : 'pr-11'}`}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && e.shiftKey) {
+              e.preventDefault()
+              openDetails()
+            }
+          }}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Add a task…"
@@ -101,6 +127,15 @@ export function QuickCapture() {
           enterKeyHint="done"
           autoCapitalize="sentences"
         />
+        <button
+          type="button"
+          className={`absolute top-1/2 ${voice ? 'right-10' : 'right-1.5'} flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800`}
+          onClick={openDetails}
+          aria-label="Add with details"
+          title="Add with all details (Shift+Enter)"
+        >
+          <Icon name="pencil" size={16} />
+        </button>
         {voice && (
           <button
             type="button"

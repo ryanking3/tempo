@@ -97,7 +97,7 @@ function AreaFilter() {
 }
 
 function Shell({ email }: { email: string | null }) {
-  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, draft, scheduling, setScheduling } =
+  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, draft, scheduling, setScheduling, creating, setCreating } =
     useUi()
   useReminders()
   const status = useStore((s) => s.syncStatus)
@@ -218,6 +218,7 @@ function Shell({ email }: { email: string | null }) {
       </div>
 
       {editingTaskId && <TaskEditor id={editingTaskId} onClose={() => editTask(null)} />}
+      {creating && <TaskEditor initial={creating} onClose={() => setCreating(null)} />}
       {planning && <PlanDay onClose={() => setPlanning(false)} />}
       {reviewing && <ReviewDay onClose={() => setReviewing(false)} />}
       {/* Last, so it sits above Plan day when opened from there. */}

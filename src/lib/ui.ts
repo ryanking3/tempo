@@ -10,6 +10,9 @@ export type BlockDraft =
   | { id: string }
   | { date: string; start_min: number; duration_min: number; task_id?: string }
 
+/** Fields to start a new task with, and optionally the time to block for it. */
+export type NewTask = Partial<Task> & { slot?: { start_min: number; duration_min: number } }
+
 export type View = 'today' | 'inbox' | 'upcoming' | 'notes' | 'habits' | 'areas' | 'settings'
 
 interface UiState {
@@ -26,6 +29,9 @@ interface UiState {
   draft: string
   /** The block being scheduled from outside the timeline (a task's clock button, Plan day). */
   scheduling: BlockDraft | null
+  /** A new task being filled in on the full form; nothing exists until it is added. */
+  creating: NewTask | null
+  setCreating: (t: NewTask | null) => void
   setScheduling: (b: BlockDraft | null) => void
   setDraft: (d: string) => void
   setView: (v: View) => void
@@ -45,6 +51,8 @@ export const useUi = create<UiState>()((set) => ({
   reviewing: false,
   draft: '',
   scheduling: null,
+  creating: null,
+  setCreating: (creating) => set({ creating }),
   setScheduling: (scheduling) => set({ scheduling }),
   setDraft: (draft) => set({ draft }),
   setView: (view) => set({ view }),
