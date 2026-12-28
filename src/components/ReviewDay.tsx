@@ -1,10 +1,65 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { addDays, formatDay, formatDuration } from '../lib/dates'
 import { partitionDay } from '../lib/day'
-import { live, toggleCheck, toggleTask, useStore } from '../lib/store'
+import { logEntries } from '../lib/notes'
+import { live, logLearning, logNote, toggleCheck, toggleTask, useStore } from '../lib/store'
 import { useTasks, useToday, useUi } from '../lib/ui'
 import { undoable } from '../lib/undo'
 import { Modal } from './Modal'
+
+/** Study mode: one thing learned today, saved under the day in the Learning log note. */
+function LearningLog({ date, onOpen }: { date: string; onOpen: () => void }) {
+  const notes = useStore((s) => s.data.notes)
+  const openNote = useUi((s) => s.openNote)
+  const [text, setText] = useState('')
+  const note = useMemo(() => logNote(notes), [notes])
+  const saved = useMemo(() => (note ? logEntries(note.body, date) : []), [note, date])
+  return (
+    <section aria-label="Learning log">
+      <div className="section-title">
+        Learning log
+        {note && (
+          <button
+            className="ml-auto cursor-pointer font-normal normal-case hover:text-indigo-600"
+            onClick={() => {
+              openNote(note.id)
+              onOpen()
+            }}
+          >
+            Open note
+          </button>
+        )}
+      </div>
+      {saved.length > 0 && (
+        <ul className="mb-2 list-disc space-y-0.5 pl-5 text-sm" data-testid="log-entries">
+          {saved.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!text.trim()) return
+          undoable('Saved to Learning log', () => logLearning(text, date))
+          setText('')
+        }}
+      >
+        <input
+          className="input"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Anything worth remembering from today?"
+          aria-label="Learning log entry"
+        />
+        <button className="btn shrink-0" disabled={!text.trim()}>
+          Save
+        </button>
+      </form>
+    </section>
+  )
+}
 
 /** End-of-day review: what got done, and where each unfinished task goes. */
 export function ReviewDay({ onClose }: { onClose: () => void }) {
@@ -14,6 +69,7 @@ export function ReviewDay({ onClose }: { onClose: () => void }) {
   const habitsTable = useStore((s) => s.data.habits)
   const checks = useStore((s) => s.data.checks)
   const patch = useStore((s) => s.patch)
+  const studyMode = useStore((s) => s.settings.studyMode)
 
   const { planned, overdue, done } = useMemo(() => partitionDay(tasks, date, today), [tasks, date, today])
   const left = useMemo(() => [...overdue, ...planned], [overdue, planned])
@@ -105,6 +161,8 @@ export function ReviewDay({ onClose }: { onClose: () => void }) {
           </div>
         </>
       )}
+
+      {studyMode && <LearningLog date={date} onOpen={onClose} />}
     </Modal>
   )
 }

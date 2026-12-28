@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { completeTask } from '../complete'
 import { addDays, todayISO } from '../dates'
-import { addExam, addReviews, addTask, addTopic, deleteExam, generatePlan, live, toggleTask, useStore } from '../store'
+import { addExam, addReviews, addTask, addTopic, logLearning, deleteExam, generatePlan, live, toggleTask, useStore } from '../store'
 import { countdown, examProgress, planSessions, reviewDates, topicPriority, upcomingExams } from '../study'
 import type { Exam, Topic } from '../types'
 import { useToast } from '../undo'
@@ -232,5 +232,16 @@ describe('completeTask', () => {
     const t = addTask({ title: 'Buy milk' })
     completeTask(t.id)
     expect(useToast.getState().toast).toMatchObject({ message: 'Completed “Buy milk”', action: undefined })
+  })
+})
+
+describe('logLearning', () => {
+  it('creates the Learning log note once and adds to it after', () => {
+    expect(logLearning('  ', TODAY)).toBeNull()
+    const note = logLearning('First', TODAY)!
+    expect(logLearning('Second', TODAY)!.id).toBe(note.id)
+    const notes = live(state().data.notes)
+    expect(notes).toHaveLength(1)
+    expect(notes[0].body).toBe(`Learning log\n\n${TODAY}\n- First\n- Second`)
   })
 })

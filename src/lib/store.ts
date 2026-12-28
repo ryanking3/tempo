@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { nowMinutes, todayISO } from './dates'
 import { DEFAULT_AVAILABILITY, planSessions, REVIEW_MIN, reviewDates } from './study'
 import { nextFreeSlot } from './layout'
+import { appendLog, LOG_TITLE, noteTitle } from './notes'
 import type { Parsed } from './parse'
 import { nextDateAfter } from './recurrence'
 import {
@@ -390,6 +391,20 @@ export function deleteRoutine(id: string): void {
 export function addNote(body = ''): Note {
   const note: Note = { ...base(), body, created_at: new Date().toISOString() }
   useStore.getState().put('notes', note)
+  return note
+}
+
+/** The note the learning log is kept in, if there is one. */
+export const logNote = (notes: Record<string, Note>): Note | null =>
+  live(notes).find((n) => noteTitle(n.body) === LOG_TITLE) ?? null
+
+/** Saves something learned on `date` to the Learning log note, creating it the first time. */
+export function logLearning(text: string, date: string): Note | null {
+  if (!text.trim()) return null
+  const { data, patch } = useStore.getState()
+  const note = logNote(data.notes)
+  if (!note) return addNote(appendLog('', date, text))
+  patch('notes', note.id, { body: appendLog(note.body, date, text) })
   return note
 }
 

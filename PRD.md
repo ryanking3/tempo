@@ -242,6 +242,12 @@ Built:
 - Study plan from an exam: topics with weight and confidence plus study hours
   per weekday produce study tasks up to the exam date; can be re-planned.
 - Spaced review: finishing a study session offers reviews 1, 3, 7 and 14 days on.
+- Learning log: the day review asks what was worth remembering and saves it,
+  under the date, to a note titled "Learning log".
+
+Stretch goal (owner's call, 2026-12-28): placements, meaning a rotation with
+dates and a weekly shift pattern shown on the timeline, study plans that skip
+shift days, one-off shifts, and a sign-off checklist with counts.
 
 Not built, still open:
 

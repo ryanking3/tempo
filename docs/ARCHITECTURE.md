@@ -125,6 +125,10 @@ review offer. Nothing is deleted, and study sessions stay as ordinary tasks.
 - **Spaced reviews** (`addReviews`, `completeTask`): completing a session shows
   "Add reviews" on the toast, which creates `Review: <topic>` tasks 1, 3, 7 and
   14 days on, stopping before the exam.
+- **Learning log** (`appendLog`, `logLearning`): the day review has a line for
+  something learned. It is added under a heading for the date in the note whose
+  first line is "Learning log" (created the first time), newest day first. It
+  is a normal note, so there is no new table.
 - A new exam takes the area and hours of the last one; the first uses (or
   creates) an area named Study so sessions do not land in the Inbox.
 

@@ -85,3 +85,26 @@ test('an exam is planned into study tasks, and finishing one offers spaced revie
   await page.getByTestId('toast').getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByTestId('exam-summary')).toContainText('1 of 5 sessions done')
 })
+
+test('the day review saves what was learned to a Learning log note', async ({ page }) => {
+  await nav(page, 'Today').click()
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  await expect(page.getByLabel('Learning log entry')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+
+  await turnOn(page)
+  await nav(page, 'Today').click()
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  const entry = page.getByLabel('Learning log entry')
+  await entry.fill('Check potassium before digoxin')
+  await entry.press('Enter')
+  await entry.fill('Murmurs: timing first')
+  await entry.press('Enter')
+  await expect(page.getByTestId('log-entries').getByRole('listitem')).toHaveCount(2)
+
+  await page.getByRole('button', { name: 'Open note' }).click()
+  await expect(page.getByLabel('Note', { exact: true })).toHaveValue(
+    'Learning log\n\n2026-12-28\n- Check potassium before digoxin\n- Murmurs: timing first',
+  )
+  await expect(page.getByTestId('note-item')).toHaveCount(1)
+})
