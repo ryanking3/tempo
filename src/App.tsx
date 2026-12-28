@@ -18,6 +18,7 @@ import { useReminders } from './lib/useReminders'
 import { AreasView } from './views/AreasView'
 import { HabitsView } from './views/HabitsView'
 import { InboxView } from './views/InboxView'
+import { NotesView } from './views/NotesView'
 import { SettingsView } from './views/SettingsView'
 import { TodayView } from './views/TodayView'
 import { UpcomingView } from './views/UpcomingView'
@@ -26,6 +27,7 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
   { view: 'today', label: 'Today', icon: 'sun' },
   { view: 'inbox', label: 'Inbox', icon: 'inbox' },
   { view: 'upcoming', label: 'Upcoming', icon: 'calendar' },
+  { view: 'notes', label: 'Notes', icon: 'note' },
   { view: 'habits', label: 'Habits', icon: 'habits' },
   { view: 'areas', label: 'Areas', icon: 'layers' },
 ]
@@ -100,7 +102,9 @@ function Shell({ email }: { email: string | null }) {
   useReminders()
   const status = useStore((s) => s.syncStatus)
   // A readable column: wide for the two-pane day, narrower for single lists.
-  const width = view === 'today' ? 'max-w-6xl' : 'max-w-3xl'
+  const width = view === 'today' ? 'max-w-6xl' : view === 'notes' ? 'max-w-5xl' : 'max-w-3xl'
+  /** Screens that fill the height and scroll inside their own panes. */
+  const fills = view === 'today' || view === 'notes'
   const allTasks = useTasks({ ignoreFilter: true })
   const inboxCount = useMemo(() => allTasks.filter((t) => !t.done && !t.area_id).length, [allTasks])
 
@@ -182,18 +186,19 @@ function Shell({ email }: { email: string | null }) {
             {draft.trim() ? (
               <CaptureHints />
             ) : (
-              view !== 'settings' && view !== 'inbox' && view !== 'habits' && <AreaFilter />
+              view !== 'settings' && view !== 'inbox' && view !== 'habits' && view !== 'notes' && <AreaFilter />
             )}
           </div>
         </header>
 
         <div className="relative flex min-h-0 flex-1 flex-col">
         {/* Keyed by view so each screen opens at its top, not at the last one's scroll position. */}
-        <main key={view} className={`min-h-0 flex-1 p-4 ${view === 'today' ? '' : 'overflow-y-auto'}`}>
-          <div className={`mx-auto ${width} ${view === 'today' ? 'h-full' : ''}`}>
+        <main key={view} className={`min-h-0 flex-1 p-4 ${fills ? '' : 'overflow-y-auto'}`}>
+          <div className={`mx-auto ${width} ${fills ? 'h-full' : ''}`}>
           {view === 'today' && <TodayView />}
           {view === 'inbox' && <InboxView />}
           {view === 'upcoming' && <UpcomingView />}
+          {view === 'notes' && <NotesView />}
           {view === 'habits' && <HabitsView />}
           {view === 'areas' && <AreasView />}
           {view === 'settings' && <SettingsView email={email} />}

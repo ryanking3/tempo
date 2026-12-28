@@ -65,3 +65,16 @@ test('on a phone the week is a third tab and its columns scroll sideways', async
   await page.getByRole('tab', { name: 'List' }).click()
   await expect(page.getByTestId('task-row')).toContainText('Gym')
 })
+
+test('on a phone a note opens over the list and Back returns to it', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Notes', exact: true }).click()
+  await page.getByRole('button', { name: 'New note' }).click()
+  await page.getByLabel('Note', { exact: true }).fill('Shopping\nbread and a very long line of other things to buy this week before the trip')
+  await expect(page.getByTestId('note-list')).toBeHidden()
+  await page.getByRole('button', { name: 'Back to notes' }).click()
+  await expect(page.getByTestId('note-item')).toContainText('Shopping')
+  const box = (await page.getByTestId('note-list').boundingBox())!
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+  await expect(page.getByLabel('Note', { exact: true })).toHaveCount(0)
+})

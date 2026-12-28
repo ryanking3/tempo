@@ -12,6 +12,7 @@ import {
   type Check,
   type Data,
   type Habit,
+  type Note,
   type Project,
   type Routine,
   type TableName,
@@ -378,6 +379,12 @@ export function deleteRoutine(id: string): void {
   const { data, remove } = useStore.getState()
   remove('routines', id)
   for (const h of live(data.habits)) if (h.routine_id === id) deleteHabit(h.id)
+}
+
+export function addNote(body = ''): Note {
+  const note: Note = { ...base(), body, created_at: new Date().toISOString() }
+  useStore.getState().put('notes', note)
+  return note
 }
 
 export function seedIfEmpty(): void {

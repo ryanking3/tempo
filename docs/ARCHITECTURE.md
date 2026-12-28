@@ -31,6 +31,7 @@ All synced tables share: `id` (uuid made on the client), `user_id`,
 | `routines` | A named daily checklist                                                   |
 | `habits`   | Something ticked per day. `routine_id` set = a step of that routine; null = a standalone habit with `target_per_week` |
 | `checks`   | One habit ticked on one date. Unticking soft-deletes it                   |
+| `notes`    | Free text in `body`; the first line is shown as the title                 |
 
 `push_subscriptions` (one row per device that wants push) is not part of the
 sync engine; `push.ts` upserts it directly.
@@ -155,6 +156,28 @@ Ways a block is made:
   timeline, and **Auto-block** in Plan day, which fills free slots.
 
 `nextFreeSlot` starts from now on today and 09:00 on other days.
+
+### Week view (`WeekView.tsx`)
+
+The Today screen has a Day/Week switch (`mode` in the UI store); on a phone it
+is a third tab beside List and Timeline. The week is seven columns, Monday to
+Sunday, each listing that day's tasks: timed ones first in time order, then the
+rest, then done. Dropping a task on another column calls `moveTaskToDay`, which
+also moves its time block to the same time on the new day. The arrows and ← →
+move a week at a time. There is no hour grid in this view.
+
+### Notes (`notes.ts`, `NotesView.tsx`)
+
+A note is one text field. `noteTitle` takes its first non-empty line as the
+title and `notePreview` the rest; the list is ordered by last edit and filtered
+by a plain text search. Edits save as you type, through the store like
+everything else.
+
+### Renaming in place (`TaskRow.tsx`)
+
+Clicking a task's title turns it into a text field (Enter or clicking away
+saves, Escape cancels, an empty title is ignored). The arrow at the end of the
+row, or the chips under the title, opens the full editor.
 
 ### Recurring tasks (`recurrence.ts`)
 

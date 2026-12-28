@@ -29,7 +29,7 @@ It runs in two modes, chosen by environment variables at build time:
   their own: check the Vercel dashboard after pushing, and redeploy from there
   if needed.
 - **Backend:** Supabase project ref `iqusohiqaikhvfwgjykm`. Migrations 0001 and
-  0002 are applied. Sign-ups are off; accounts are created in the dashboard.
+  0002 are applied; check 0003 (notes) is too before relying on note sync. Sign-ups are off; accounts are created in the dashboard.
 - **Repo:** public on GitHub.
 
 ## Working here
@@ -83,6 +83,7 @@ src/lib/          Logic with no React: the part that carries the tests
   layout.ts       Timeline maths: snapping, overlap columns, next free slot
   recurrence.ts   Next date for a repeating task
   habits.ts       Streaks, week counts
+  notes.ts        Note title, preview and search
   reminders.ts    Which reminders are due now
   focus.ts        Focus-timer session store
   notify.ts, push.ts, useReminders.ts   Notifications
@@ -132,7 +133,8 @@ e2e/              Playwright specs
 
 ## Status
 
-Built and covered by tests: quick capture (typed or by voice), inbox, Today with time-block
+Built and covered by tests: week view, notes, renaming in place, picking a time
+when blocking, quick capture (typed or by voice), inbox, Today with time-block
 timeline, plan day, day review, upcoming, areas/projects, recurring tasks,
 subtasks, Jira link, routines, habits with streaks, focus timer, drag to
 reorder, reminders while the app is open, JSON export, PWA shell.

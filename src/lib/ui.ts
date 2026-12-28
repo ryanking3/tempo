@@ -10,7 +10,7 @@ export type BlockDraft =
   | { id: string }
   | { date: string; start_min: number; duration_min: number; task_id?: string }
 
-export type View = 'today' | 'inbox' | 'upcoming' | 'habits' | 'areas' | 'settings'
+export type View = 'today' | 'inbox' | 'upcoming' | 'notes' | 'habits' | 'areas' | 'settings'
 
 interface UiState {
   view: View

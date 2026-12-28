@@ -78,6 +78,12 @@ export interface Check extends Base {
   date: string
 }
 
+/** Free text, separate from tasks. Its first line is shown as the title. */
+export interface Note extends Base {
+  body: string
+  created_at: string
+}
+
 export interface Tables {
   areas: Area
   projects: Project
@@ -86,17 +92,18 @@ export interface Tables {
   routines: Routine
   habits: Habit
   checks: Check
+  notes: Note
 }
 
 export type TableName = keyof Tables
 
 /** Push order: parents before children. */
-export const TABLES: TableName[] = ['areas', 'projects', 'tasks', 'blocks', 'routines', 'habits', 'checks']
+export const TABLES: TableName[] = ['areas', 'projects', 'tasks', 'blocks', 'routines', 'habits', 'checks', 'notes']
 
 export type Data = { [K in TableName]: Record<string, Tables[K]> }
 
 export const emptyData = (): Data =>
-  ({ areas: {}, projects: {}, tasks: {}, blocks: {}, routines: {}, habits: {}, checks: {} })
+  ({ areas: {}, projects: {}, tasks: {}, blocks: {}, routines: {}, habits: {}, checks: {}, notes: {} })
 
 export const AREA_COLORS = [
   '#6366f1',
