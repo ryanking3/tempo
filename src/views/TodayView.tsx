@@ -309,7 +309,7 @@ export function TodayView() {
           )}
           <div className="section-title !mt-0 hidden md:flex">Schedule</div>
           <div className="min-h-0 flex-1">
-            <Timeline date={date} active={pane === 'timeline' || isDesktop} />
+            <Timeline dates={[date]} active={pane === 'timeline' || isDesktop} />
           </div>
         </div>
       </div>

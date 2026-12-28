@@ -52,14 +52,14 @@ test('each screen opens at the top', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Habits & routines' })).toBeInViewport()
 })
 
-test('on a phone the week is a third tab and its columns scroll sideways', async ({ page }) => {
+test('on a phone the week is a third tab and its days scroll sideways', async ({ page }) => {
   await page.goto('/')
   const input = page.getByLabel('Quick capture')
   await input.fill('Gym')
   await input.press('Enter')
   await page.getByRole('tab', { name: 'Week' }).click()
   await expect(page.getByTestId('week-day')).toHaveCount(7)
-  await expect(page.getByTestId('week-task')).toHaveText(['Gym'])
+  await expect(page.getByTestId('untimed-task')).toHaveText(['Gym'])
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBe(0)
   await page.getByRole('tab', { name: 'List' }).click()
