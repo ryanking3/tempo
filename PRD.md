@@ -171,7 +171,16 @@ reminders to a closed app. See docs/SETUP.md.
 
 Not started: P2.
 
-## 15. Decisions
+## 15. Requested next (logged 2026-12-28)
+
+1. **Week view.** Switch from the single day to seeing the whole week.
+2. **Notes section.** A place to take notes, separate from tasks.
+3. **Editing task titles and details.** This exists (click a task's title to
+   open the editor, where title, notes, dates and the rest can be changed), but
+   it was not found in use, so the fix is discoverability: consider editing the
+   title in place in the list, and a visible edit affordance on the row.
+
+## 16. Decisions
 
 - Name: Tempo.
 - Time-blocking is in the MVP.

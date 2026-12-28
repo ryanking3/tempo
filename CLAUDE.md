@@ -151,6 +151,8 @@ mouse drag (on a phone use the Block button); touch-dragging blocks and the
 voice button are untested on a real iPhone (the keyboard's dictation key works
 in the capture box regardless).
 
+Feature requests waiting to be built are in PRD.md → "Requested next".
+
 Next steps: set the Supabase Site URL to the live address, install on the
 iPhone from Safari, test sync between Mac and phone, then set up push
 (docs/SETUP.md step 4).
