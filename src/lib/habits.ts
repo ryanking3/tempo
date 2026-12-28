@@ -1,4 +1,6 @@
-import { addDays, parseISODate } from './dates'
+import { addDays, weekStart } from './dates'
+
+export { weekStart }
 import type { Check, Habit } from './types'
 
 /** Days a habit was ticked. Duplicate rows for one day count once. */
@@ -6,12 +8,6 @@ export function checkedDates(checks: Check[], habitId: string): Set<string> {
   const out = new Set<string>()
   for (const c of checks) if (!c.deleted && c.habit_id === habitId) out.add(c.date)
   return out
-}
-
-/** Monday of the week containing `iso`. */
-export function weekStart(iso: string): string {
-  const dow = parseISODate(iso).getDay()
-  return addDays(iso, -((dow + 6) % 7))
 }
 
 /** Consecutive days ending today, or yesterday when today is not ticked yet. */

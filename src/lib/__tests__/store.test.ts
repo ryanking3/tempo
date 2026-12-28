@@ -14,6 +14,7 @@ import {
   dirtyKey,
   live,
   logFocus,
+  moveTaskToDay,
   reorderTask,
   toggleCheck,
   toggleTask,
@@ -198,5 +199,30 @@ describe('logFocus', () => {
     logFocus(t.id, 0)
     logFocus(t.id, 10)
     expect(state().data.tasks[t.id].spent_min).toBe(35)
+  })
+})
+
+describe('moveTaskToDay', () => {
+  it('moves the task and its block for that day, keeping the time', () => {
+    const t = addTask({ title: 'A', scheduled_date: '2026-12-28' })
+    addBlock({ date: '2026-12-28', start_min: 600, duration_min: 60, task_id: t.id, label: '' })
+    const other = addBlock({ date: '2026-12-28', start_min: 720, duration_min: 30, task_id: null, label: 'Lunch' })
+    moveTaskToDay(t.id, '2026-12-30')
+    expect(state().data.tasks[t.id].scheduled_date).toBe('2026-12-30')
+    expect(blocks().find((b) => b.task_id === t.id)).toMatchObject({ date: '2026-12-30', start_min: 600 })
+    expect(state().data.blocks[other.id].date).toBe('2026-12-28')
+  })
+
+  it('schedules a task that had no day', () => {
+    const t = addTask({ title: 'A' })
+    moveTaskToDay(t.id, '2026-12-30')
+    expect(state().data.tasks[t.id].scheduled_date).toBe('2026-12-30')
+  })
+
+  it('does nothing when the task is already on that day', () => {
+    const t = addTask({ title: 'A', scheduled_date: '2026-12-28' })
+    useStore.setState({ dirty: [] })
+    moveTaskToDay(t.id, '2026-12-28')
+    expect(state().dirty).toEqual([])
   })
 })

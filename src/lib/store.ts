@@ -323,6 +323,19 @@ export function reorderTask(id: string, targetId: string, after: boolean, ordere
   useStore.getState().patch('tasks', id, { sort })
 }
 
+/** Plans a task for another day, taking its time block along at the same time of day. */
+export function moveTaskToDay(taskId: string, date: string): void {
+  const { data, patch } = useStore.getState()
+  const task = data.tasks[taskId]
+  if (!task || task.scheduled_date === date) return
+  const from = task.scheduled_date
+  patch('tasks', taskId, { scheduled_date: date })
+  if (!from) return
+  for (const b of live(data.blocks)) {
+    if (b.task_id === taskId && b.date === from) patch('blocks', b.id, { date })
+  }
+}
+
 /** Adds focus-timer minutes to a task. */
 export function logFocus(taskId: string, minutes: number): void {
   const { data, patch } = useStore.getState()

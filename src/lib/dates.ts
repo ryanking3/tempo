@@ -55,3 +55,19 @@ export const formatLongDay = (iso: string): string =>
 /** e.g. "Mon 28 Dec" — compact enough for a phone header. */
 export const formatShortDate = (iso: string): string =>
   parseISODate(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+
+/** Monday of the week containing `iso`. */
+export function weekStart(iso: string): string {
+  const dow = parseISODate(iso).getDay()
+  return addDays(iso, -((dow + 6) % 7))
+}
+
+/** "This week", "Next week", "Last week", or e.g. "Week of 4 Jan". */
+export function formatWeek(iso: string, today = todayISO()): string {
+  const start = weekStart(iso)
+  const current = weekStart(today)
+  if (start === current) return 'This week'
+  if (start === addDays(current, 7)) return 'Next week'
+  if (start === addDays(current, -7)) return 'Last week'
+  return `Week of ${parseISODate(start).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+}

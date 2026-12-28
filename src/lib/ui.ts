@@ -17,6 +17,9 @@ interface UiState {
   /** Day shown in the Today view. Null follows the current date. */
   date: string | null
   editingTaskId: string | null
+  /** Whether the Today screen shows one day or the week around it. */
+  mode: 'day' | 'week'
+  setMode: (m: 'day' | 'week') => void
   planning: boolean
   reviewing: boolean
   /** Text in the quick-capture box; shared so other parts of the UI can fill it. */
@@ -36,6 +39,8 @@ export const useUi = create<UiState>()((set) => ({
   view: 'today',
   date: null,
   editingTaskId: null,
+  mode: 'day',
+  setMode: (mode) => set({ mode }),
   planning: false,
   reviewing: false,
   draft: '',

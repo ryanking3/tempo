@@ -5,7 +5,16 @@ import { Icon } from './Icon'
  * A quiet "add" line: looks like a text link until focused, so a list of them
  * does not read as a form. Enter adds and keeps the line ready for the next.
  */
-export function InlineAdd({ placeholder, onAdd }: { placeholder: string; onAdd: (value: string) => void }) {
+export function InlineAdd({
+  placeholder,
+  label,
+  onAdd,
+}: {
+  placeholder: string
+  /** Accessible name when the visible placeholder is too short to say what is added to. */
+  label?: string
+  onAdd: (value: string) => void
+}) {
   const [value, setValue] = useState('')
   return (
     <form
@@ -23,7 +32,7 @@ export function InlineAdd({ placeholder, onAdd }: { placeholder: string; onAdd: 
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
-        aria-label={placeholder}
+        aria-label={label ?? placeholder}
       />
     </form>
   )
