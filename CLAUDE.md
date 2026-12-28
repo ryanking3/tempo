@@ -21,6 +21,17 @@ It runs in two modes, chosen by environment variables at build time:
 - **Synced** (`VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` set): email and
   password sign-in (accounts are created in the Supabase dashboard), offline-first sync through Supabase.
 
+## Where it runs
+
+- **Live:** https://tempo-orpin-theta.vercel.app (Vercel, Hobby plan, project
+  `tempo` in the owner's personal Vercel workspace). The Vercel login is a
+  different GitHub account from the repo owner's, so pushes may not redeploy on
+  their own: check the Vercel dashboard after pushing, and redeploy from there
+  if needed.
+- **Backend:** Supabase project ref `iqusohiqaikhvfwgjykm`. Migrations 0001 and
+  0002 are applied. Sign-ups are off; accounts are created in the dashboard.
+- **Repo:** public on GitHub.
+
 ## Working here
 
 Start Claude Code **in this folder** (`~/personaldev/daily-organiser`), not in a
@@ -126,9 +137,13 @@ timeline, plan day, day review, upcoming, areas/projects, recurring tasks,
 subtasks, Jira link, routines, habits with streaks, focus timer, drag to
 reorder, reminders while the app is open, JSON export, PWA shell.
 
-Written but **never run against a real backend**: Supabase sync (`sync.ts`,
-migrations), sign-in, push reminders to a closed app (`push.ts`,
-`send-reminders`). Treat the first real run as a test and expect fixes.
+Run against the real backend once, on one desktop browser: sign-in and a first
+sync (2026-12-27). **Not yet verified:** a change on one device appearing on
+another, the set-password screen, and anything on a real iPhone (install,
+voice button, touch-dragging blocks).
+
+Written but never run: push reminders to a closed app (`push.ts`,
+`send-reminders`); see docs/SETUP.md step 4.
 
 Not built: calendar overlay, weekly stats, Jira API sync, Mac menu-bar shell,
 AI capture. Known gaps: reordering and dragging a task onto the timeline use
@@ -136,6 +151,6 @@ mouse drag (on a phone use the Block button); touch-dragging blocks and the
 voice button are untested on a real iPhone (the keyboard's dictation key works
 in the capture box regardless).
 
-Next steps are in [docs/SETUP.md](docs/SETUP.md): create the Supabase project,
-run both migrations, add `.env.local`, deploy to an HTTPS host, install on the
-phone, then set up push.
+Next steps: set the Supabase Site URL to the live address, install on the
+iPhone from Safari, test sync between Mac and phone, then set up push
+(docs/SETUP.md step 4).
