@@ -71,7 +71,7 @@ overflow, each screen opening at its top).
 
 - Reordering and dragging a task onto the timeline need a mouse; on a phone the
   clock button and the "No time yet" strip do the same job.
-- Touch-dragging blocks and the voice button are untested on a real iPhone.
+- Touch-dragging blocks is unconfirmed on a real iPhone (the voice button works).
 - The planned list is in manual order, not time order, once tasks have times.
 - No workload warning when more is planned than the day can hold.
 - No onboarding beyond the first-run card.

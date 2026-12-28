@@ -137,10 +137,10 @@ timeline, plan day, day review, upcoming, areas/projects, recurring tasks,
 subtasks, Jira link, routines, habits with streaks, focus timer, drag to
 reorder, reminders while the app is open, JSON export, PWA shell.
 
-Run against the real backend once, on one desktop browser: sign-in and a first
-sync (2026-12-27). **Not yet verified:** a change on one device appearing on
-another, the set-password screen, and anything on a real iPhone (install,
-voice button, touch-dragging blocks).
+Confirmed by the owner on real devices (2026-12-28): sign-in, sync between Mac
+and iPhone, the installed Home Screen app, and the voice button on the phone.
+**Not yet confirmed:** touch-dragging blocks on the phone, and the set-password
+screen.
 
 Written but never run: push reminders to a closed app (`push.ts`,
 `send-reminders`); see docs/SETUP.md step 4.
@@ -153,6 +153,5 @@ in the capture box regardless).
 
 Feature requests waiting to be built are in PRD.md → "Requested next".
 
-Next steps: set the Supabase Site URL to the live address, install on the
-iPhone from Safari, test sync between Mac and phone, then set up push
+Next steps: the features in PRD.md → "Requested next", then push reminders
 (docs/SETUP.md step 4).
