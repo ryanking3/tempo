@@ -180,6 +180,13 @@ Not started: P2.
    it was not found in use, so the fix is discoverability: consider editing the
    title in place in the list, and a visible edit affordance on the row.
 
+4. **Choose the time when blocking a task.** "Set time" in Plan day, the clock
+   button on a task row and the "+" chips on the phone's timeline tab all drop
+   the task into the next free slot (in practice, right now) without asking.
+   They should open a small picker for start time and length first, as Google
+   Calendar does, with the next free slot only as the suggested default.
+   Auto-block keeps placing without asking.
+
 ## 16. Decisions
 
 - Name: Tempo.
