@@ -160,14 +160,16 @@ and iPhone, the installed Home Screen app, and the voice button on the phone.
 **Not yet confirmed on a real phone:** press-and-hold dragging (tasks, and
 drawing a block), touch-dragging blocks, and the set-password screen.
 
-Written but never run: push reminders to a closed app (`push.ts`,
-`send-reminders`); see docs/SETUP.md step 4.
+Push reminders to a closed app are live (set up and seen on the owner's iPhone
+2026-12-29): `push.ts` subscribes a device, `send-reminders` is deployed by the
+GitHub integration and called every minute by `pg_cron`. Its secrets live in
+the Supabase dashboard. Each device turns reminders on itself; see
+docs/SETUP.md step 4.
 
 Not built (stretch goals): calendar overlay, Jira API sync, Mac menu-bar shell,
-closed-app push. Also not built: weekly stats, AI capture.
+placements. Also not built: weekly stats, AI capture.
 
 What was asked for, what is built, the stretch goals and unchosen ideas are in
 PRD.md → "Requested next".
 
-Next steps: the features in PRD.md → "Requested next", then push reminders
-(docs/SETUP.md step 4).
+Next steps: the features in PRD.md → "Requested next".

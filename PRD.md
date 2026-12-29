@@ -166,8 +166,8 @@ capture, inbox, Today with timeline, plan day, upcoming, areas/projects,
 recurring tasks, subtasks, Jira link, routines, habits, day review, focus
 timer, drag to reorder, in-app reminders, export, PWA shell.
 
-Written, not yet run against a real backend: Supabase sync and sign-in, push
-reminders to a closed app. See docs/SETUP.md.
+Supabase sync and sign-in are live. Push reminders to a closed app were set up
+and seen arriving on the owner's iPhone on 2026-12-29. See docs/SETUP.md.
 
 Not started: P2.
 
@@ -215,7 +215,7 @@ Not started: P2.
 
 Each needs something outside the code:
 
-- Push reminders to a closed app: keys and a function deploy (docs/SETUP.md step 4).
+- ~~Push reminders to a closed app~~: done 2026-12-29 (docs/SETUP.md step 4).
 - Calendar overlay (Google/iCloud): needs a Google Cloud OAuth client.
 - Jira ticket sync: needs a Jira API token, used server-side.
 - Mac menu-bar shell: needs the Rust/Tauri toolchain.
