@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
 import { addDays, formatDuration, formatTime } from '../lib/dates'
-import { useFocus } from '../lib/focus'
 import { clampStart } from '../lib/layout'
 import { addBlock, addTask, deleteTask, live, moveTaskToDay, toggleTask, useStore } from '../lib/store'
 import type { Recurrence, Task } from '../lib/types'
-import { jiraHref, parseJiraInput, useAreas, useToday, type NewTask } from '../lib/ui'
+import { jiraHref, parseJiraInput, useAreas, useToday, useUi, type NewTask } from '../lib/ui'
 import { undoable } from '../lib/undo'
 import { AutoTextarea } from './AutoTextarea'
 import { Icon } from './Icon'
@@ -57,8 +56,7 @@ export function TaskEditor({ id, initial, onClose }: { id?: string; initial?: Ne
   const blocks = useStore((s) => s.data.blocks)
   const projectsTable = useStore((s) => s.data.projects)
   const jiraBase = useStore((s) => s.settings.jiraBaseUrl)
-  const focusMin = useStore((s) => s.settings.focusMin)
-  const startFocus = useFocus((s) => s.start)
+  const setTiming = useUi((s) => s.setTiming)
   const patch = useStore((s) => s.patch)
   const remove = useStore((s) => s.remove)
   const areas = useAreas()
@@ -167,9 +165,9 @@ export function TaskEditor({ id, initial, onClose }: { id?: string; initial?: Ne
             <span className="flex-1" />
             <button
               className="btn"
-              title={`Start a ${focusMin}-minute focus session`}
+              title="Set a timer for this task"
               onClick={() => {
-                startFocus(id, focusMin)
+                setTiming({ taskId: id })
                 onClose()
               }}
             >

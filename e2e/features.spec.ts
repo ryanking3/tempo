@@ -90,39 +90,6 @@ test('the day review rolls unfinished tasks over', async ({ page }) => {
   await expect(titles(page)).toHaveText(['Email landlord'])
 })
 
-test('a focus session counts down and logs its time on the task', async ({ page }) => {
-  await page.clock.install({ time: new Date(2026, 11, 28, 10, 0) })
-  await page.reload()
-  await capture(page, 'Deep work')
-  await page.getByRole('button', { name: 'Details for Deep work' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Focus' }).click()
-
-  const bar = page.getByTestId('focus-bar')
-  await expect(bar).toContainText('Deep work')
-  await expect(bar.getByRole('timer')).toHaveText('25:00')
-  await page.clock.runFor('10:00')
-  await expect(bar.getByRole('timer')).toHaveText('15:00')
-
-  // The session survives a reload.
-  await page.reload()
-  await expect(page.getByTestId('focus-bar').getByRole('timer')).toHaveText('15:00')
-
-  await page.clock.runFor('15:01')
-  await expect(page.getByTestId('focus-bar')).toHaveCount(0)
-  await expect(page.getByTestId('task-row')).toContainText('⏱ 25m')
-})
-
-test('stopping a focus session early logs the minutes worked', async ({ page }) => {
-  await page.clock.install({ time: new Date(2026, 11, 28, 10, 0) })
-  await page.reload()
-  await capture(page, 'Deep work')
-  await page.getByRole('button', { name: 'Details for Deep work' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Focus' }).click()
-  await page.clock.runFor('07:30')
-  await page.getByTestId('focus-bar').getByRole('button', { name: 'Stop' }).click()
-  await expect(page.getByTestId('focus-bar')).toHaveCount(0)
-  await expect(page.getByTestId('task-row')).toContainText('⏱ 7m')
-})
 
 test('reminders notify before a block starts, once', async ({ page }) => {
   // Stand-in for the browser's notification API, recording what is shown.

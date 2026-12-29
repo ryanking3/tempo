@@ -28,7 +28,7 @@ It runs in two modes, chosen by environment variables at build time:
   different GitHub account from the repo owner's, but pushes to `main` do
   redeploy on their own (a Vercel status appears on the commit).
 - **Backend:** Supabase project ref `iqusohiqaikhvfwgjykm`. Migrations 0001 to
-  0004 are applied; 0005 (habit time slots and daily numbers) is applied; 0006 grants the push sender's service role read access (tables here get no default grants, so a new table the sender reads needs a grant to `service_role`). Supabase's GitHub integration applies new files in
+  0004 are applied; 0005 (habit time slots and daily numbers) is applied; 0006 grants the push sender's service role read access (tables here get no default grants, so a new table the sender reads needs a grant to `service_role`); 0007 adds `timers` (the running timer's end time, for a push when the page is closed). Supabase's GitHub integration applies new files in
   `supabase/migrations/` within about a minute of a push to `main` (seen on
   2026-12-27 and 2026-12-28), even though its dashboard card says no repository
   is connected. After pushing a migration, confirm the table exists. Sign-ups are off; accounts are created in the dashboard.
@@ -94,11 +94,15 @@ src/lib/          Logic with no React: the part that carries the tests
   search.ts       Search over tasks, blocks and notes; what counts as backlog
   touchDrag.ts    Press-and-hold drag and drop for touch
   reminders.ts    Which reminders are due now
-  focus.ts        Focus-timer session store
+  focus.ts        Timer store: start, pause, extend, breaks, rounds
+  dial.ts         Timer dial geometry (angle to minutes, snapping)
+  alarm.ts        Timer sound (Web Audio)
+  useTimer.ts     Runs the timer for the app: ends it, rings, tab title, server row
+  timerPush.ts    Writes the running timer's end time to the `timers` table
   notify.ts, push.ts, useReminders.ts   Notifications
   ui.ts           UI state store (view, date, open dialogs) and shared hooks
   undo.ts         Toast store and `undoable()`, which wraps a change so it can be reversed
-src/components/   Timeline, TaskRow, editors, dialogs, FocusBar, DayHabits
+src/components/   Timeline, TaskRow, editors, dialogs, FocusBar, Timer*, DayHabits
 src/views/        One file per nav destination
 public/sw.js      Service worker: offline shell, push
 supabase/migrations/   SQL, run in order
@@ -123,7 +127,7 @@ e2e/              Playwright specs
   additive: its data lives only in the `exams` and `studies` tables, study
   sessions are ordinary tasks, and with the setting off nothing of it shows.
   Do not add study columns to `tasks` or other existing tables.
-- **Unit tests must not import `sync.ts`, `supabase.ts` or `push.ts`.** Vitest
+- **Unit tests must not import `sync.ts`, `supabase.ts`, `push.ts` or `timerPush.ts`.** Vitest
   loads `.env.local`, so that would create a client for the real project and
   the run never exits. Keep the testable part pure (see `merge.ts`).
 - **Logic goes in `src/lib` with a unit test**; components stay thin. Tests

@@ -261,6 +261,9 @@ Not built, still open:
 - Built 2026-12-29, for everyone rather than behind study mode: habits with a
   daily number (question-bank questions, Anki cards), and habits with a length
   that can be given a time slot on a day.
+- Built 2026-12-29, for everyone: a timer that stands on its own (no task
+  needed), set on a dial, with pause, extra time, breaks and rounds. It rings
+  until answered while Tempo is open, and sends a push when it is closed.
 - Study time per subject in a weekly review, from the focus timer.
 - Task templates (e.g. lecture: watch, notes, cards) and rotation timetables.
 - A generic link on a task (a lecture, a question bank).

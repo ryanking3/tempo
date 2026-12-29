@@ -289,11 +289,35 @@ a `checks` row for that habit and date. Streaks count days for an every-day
 habit and weeks for an "N× a week" habit; the current day or week never breaks
 a streak until it is over.
 
-### Focus timer (`focus.ts`, `FocusBar.tsx`)
+### Timer (`focus.ts`, `dial.ts`, `alarm.ts`, `useTimer.ts`, `Timer*.tsx`, `FocusBar.tsx`)
 
-One session at a time, stored in `localStorage` (`tempo:focus`) so it survives
-a reload. Stopping, or reaching zero, adds the whole minutes worked to the
-task's `spent_min`.
+One timer at a time, stored in `localStorage` (`tempo:focus`) so it survives a
+reload. It can be for a task (the whole minutes worked are added to the task's
+`spent_min` when it stops or reaches zero) or stand alone with a label. It can
+be paused (`startedAt` moves forward on resume, so paused time never counts),
+extended, followed by a break, and run in rounds that start by themselves.
+
+- **Setting it** (`TimerSheet`, `TimerDial`): a dial where one turn is an hour.
+  The ring follows the pointer exactly while the value snaps (`dial.ts`); the
+  number in the middle can be typed. Starting turns the same sheet into the
+  countdown. The timer button in the header opens it; a task's Focus button
+  opens it for that task. A planned study session (study mode) starts at its
+  own length.
+- **Running it** (`useTimer`, mounted once by `TimerHost`): ends it with one
+  long timeout rather than a ticking interval, because browsers slow repeating
+  timers in background tabs; shows the countdown in the tab title.
+- **Ringing** (`alarm.ts`): Web Audio, no sound file, scheduled on the audio
+  clock so it keeps time in a background tab. A timer that waits for an answer
+  rings until answered (`TimerHost` shows the card); one that carried on by
+  itself chimes once. A timer that ran out more than 90 seconds ago, with the
+  app closed, is reported without ringing.
+- **With the page closed** (`timerPush.ts`, migration 0007, `send-reminders`):
+  the app writes the end time to the `timers` table. Each minute the sender
+  takes the timers ending before its next run and, in a background task, waits
+  until 4 seconds after each ends, deletes the row and, only if the row was
+  still there, pushes "time's up" to the user's devices. A page that rings
+  deletes its row first, so its owner is not notified twice. `timers` is not
+  part of the sync engine.
 
 ### Reminders (`reminders.ts`, `useReminders.ts`, `push.ts`, `sw.js`)
 

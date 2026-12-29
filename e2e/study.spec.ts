@@ -108,3 +108,30 @@ test('the day review saves what was learned to a Learning log note', async ({ pa
   )
   await expect(page.getByTestId('note-item')).toHaveCount(1)
 })
+
+test('the timer for a planned study session starts at the session’s own length', async ({ page }) => {
+  await turnOn(page)
+  await nav(page, 'Exams').click()
+  await page.getByLabel('New exam').fill('Cardiology')
+  await page.getByLabel('Exam date').fill('2027-01-07')
+  await page.getByRole('button', { name: 'Add exam' }).click()
+  const add = page.getByLabel('Add topic to Cardiology')
+  await add.fill('Arrhythmias')
+  await add.press('Enter')
+  for (const day of ['Tue', 'Wed', 'Thu', 'Fri', 'Sat']) await page.getByLabel(`Study hours on ${day}`).fill('0')
+  await page.getByLabel('Study hours on Mon').fill('1')
+  await page.getByRole('button', { name: 'Plan study sessions' }).click()
+
+  await nav(page, 'Today').click()
+  await page.getByRole('button', { name: 'Details for Study: Arrhythmias' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Focus' }).click()
+  const timer = page.getByRole('dialog', { name: 'Timer' })
+  await expect(timer.getByLabel('Minutes')).toHaveValue('60')
+  await expect(timer).toContainText('Study: Arrhythmias')
+
+  // The usual length for other timers is left as it was.
+  await timer.getByRole('button', { name: /^Start/ }).click()
+  await timer.getByRole('button', { name: 'Stop' }).click()
+  await page.getByRole('button', { name: 'Timer', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Timer' }).getByLabel('Minutes')).toHaveValue('25')
+})

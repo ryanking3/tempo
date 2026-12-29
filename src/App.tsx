@@ -10,6 +10,8 @@ import { Search } from './components/Search'
 import { SetPassword } from './components/SetPassword'
 import { SignIn } from './components/SignIn'
 import { TaskEditor } from './components/TaskEditor'
+import { TimerHost } from './components/TimerDone'
+import { TimerSheet } from './components/TimerSheet'
 import { WeekReview } from './components/WeekReview'
 import { Toast } from './components/Toast'
 import { seedIfEmpty, useStore } from './lib/store'
@@ -102,7 +104,7 @@ function AreaFilter() {
 }
 
 function Shell({ email }: { email: string | null }) {
-  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, mode, draft, scheduling, setScheduling, creating, setCreating, searching, setSearching } =
+  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, mode, draft, scheduling, setScheduling, creating, setCreating, searching, setSearching, timing, setTiming } =
     useUi()
 
   // Cmd/Ctrl+K opens search from anywhere.
@@ -191,6 +193,9 @@ function Shell({ email }: { email: string | null }) {
         >
           <div className={`mx-auto flex items-start gap-2 ${width}`}>
             <QuickCapture />
+            <button className="btn h-[42px] w-[42px] shrink-0 px-0" onClick={() => setTiming({})} aria-label="Timer" title="Timer">
+              <Icon name="timer" />
+            </button>
             <button
               className="btn h-[42px] w-[42px] shrink-0 px-0"
               onClick={() => setSearching(true)}
@@ -258,6 +263,8 @@ function Shell({ email }: { email: string | null }) {
         ))}
       {/* Last, so it sits above Plan day when opened from there. */}
       {scheduling && <BlockEditor draft={scheduling} onClose={() => setScheduling(null)} />}
+      {timing && <TimerSheet taskId={timing.taskId} onClose={() => setTiming(null)} />}
+      <TimerHost />
     </div>
   )
 }

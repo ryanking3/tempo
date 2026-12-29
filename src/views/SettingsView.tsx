@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { Icon } from '../components/Icon'
+import { chime, unlockAudio } from '../lib/alarm'
 import { formatTime, todayISO } from '../lib/dates'
 import { notificationsSupported, requestNotifications } from '../lib/notify'
 import { disablePush, enablePush, pushAvailable } from '../lib/push'
@@ -218,9 +220,9 @@ export function SettingsView({ email }: { email: string | null }) {
       <Reminders />
 
       <section className="card space-y-2 p-4">
-        <h2 className="text-sm font-semibold">Focus timer</h2>
+        <h2 className="text-sm font-semibold">Timer</h2>
         <label className="label" htmlFor="focus-min">
-          Session length
+          Usual length
         </label>
         <select
           id="focus-min"
@@ -228,13 +230,37 @@ export function SettingsView({ email }: { email: string | null }) {
           value={settings.focusMin}
           onChange={(e) => setSettings({ focusMin: Number(e.target.value) })}
         >
-          {[15, 25, 45, 50, 60, 90].map((m) => (
+          {[...new Set([15, 25, 45, 50, 60, 90, settings.focusMin])].sort((a, b) => a - b).map((m) => (
             <option key={m} value={m}>
               {m} min
             </option>
           ))}
         </select>
-        <p className="text-xs text-zinc-500">Start a session from a task with Focus. The time is logged on the task.</p>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <button
+            className="btn"
+            aria-pressed={settings.alarmSound}
+            onClick={() => setSettings({ alarmSound: !settings.alarmSound })}
+            aria-label={settings.alarmSound ? 'Turn off the timer sound' : 'Turn on the timer sound'}
+          >
+            <Icon name="bell" size={15} />
+            Sound {settings.alarmSound ? 'on' : 'off'}
+          </button>
+          <button
+            className="btn"
+            onClick={() => {
+              unlockAudio()
+              chime()
+            }}
+          >
+            Play it
+          </button>
+        </div>
+        <p className="text-xs text-zinc-500">
+          Start one with the timer button at the top, or from a task with Focus (the time is then logged on the task). It rings
+          until you answer while Tempo is open in a tab or window. With Tempo closed, a device with reminders on gets a
+          notification instead.
+        </p>
       </section>
 
       <section className="card space-y-2 p-4">

@@ -31,6 +31,9 @@ interface UiState {
   scheduling: BlockDraft | null
   /** A new task being filled in on the full form; nothing exists until it is added. */
   creating: NewTask | null
+  /** The timer sheet: open to set a timer (optionally for a task) or to watch the running one. */
+  timing: { taskId?: string } | null
+  setTiming: (t: { taskId?: string } | null) => void
   searching: boolean
   setSearching: (s: boolean) => void
   /** The note to show when the Notes screen is opened from elsewhere. */
@@ -57,6 +60,8 @@ export const useUi = create<UiState>()((set) => ({
   draft: '',
   scheduling: null,
   creating: null,
+  timing: null,
+  setTiming: (timing) => set({ timing }),
   searching: false,
   setSearching: (searching) => set({ searching }),
   noteId: null,

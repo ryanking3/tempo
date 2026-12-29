@@ -5,6 +5,8 @@
 // device's time zone, then sends:
 //   - a reminder for each time block (task, habit or plain) starting `lead_min` minutes from now
 //   - the morning "plan" and evening "review" nudges at their set minute
+//   - "time's up" for each running timer that ends before the next call, sent
+//     at the second it ends (see timers.ts)
 //
 // It matches on the exact minute, so it relies on being called every minute.
 //
@@ -13,6 +15,10 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
+import { planTimers, WINDOW_MS, type TimerRow } from './timers.ts'
+
+// Lets work carry on after the response is sent (Supabase Edge Functions).
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined
 
 interface Subscription {
   endpoint: string
@@ -76,6 +82,27 @@ Deno.serve(async (req) => {
   let sent = 0
   let removed = 0
 
+  /** Sends one notification to one device. False when the device is gone and its subscription was removed. */
+  const push = async (sub: Subscription, note: Note): Promise<boolean> => {
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        JSON.stringify(note),
+      )
+      sent++
+    } catch (e) {
+      // The push service says this subscription no longer exists.
+      const status = (e as { statusCode?: number }).statusCode
+      if (status === 404 || status === 410) {
+        await db.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
+        removed++
+        return false
+      }
+      console.error('push failed', status, (e as Error).message)
+    }
+    return true
+  }
+
   for (const sub of (subs ?? []) as Subscription[]) {
     let local: { date: string; minute: number }
     try {
@@ -124,24 +151,42 @@ Deno.serve(async (req) => {
     }
 
     for (const note of notes) {
-      try {
-        await webpush.sendNotification(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          JSON.stringify(note),
-        )
-        sent++
-      } catch (e) {
-        // The push service says this subscription no longer exists.
-        const status = (e as { statusCode?: number }).statusCode
-        if (status === 404 || status === 410) {
-          await db.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
-          removed++
-          break
-        }
-        console.error('push failed', status, (e as Error).message)
-      }
+      if (!(await push(sub, note))) break
     }
   }
 
-  return Response.json({ sent, removed })
+  // Timers. Each is sent at the second it ends, which can be most of a minute
+  // from now, so that part runs on after the response.
+  const { data: timers, error: timerError } = await db
+    .from('timers')
+    .select('id, user_id, ends_at, title, body')
+    .lte('ends_at', new Date(now.getTime() + WINDOW_MS).toISOString())
+  if (timerError) console.error('timers', timerError.message)
+  const plan = planTimers((timers ?? []) as TimerRow[], now.getTime())
+  if (plan.drop.length) {
+    await db
+      .from('timers')
+      .delete()
+      .in(
+        'id',
+        plan.drop.map((t) => t.id),
+      )
+  }
+  const ringing = Promise.all(
+    plan.ring.map(async ({ row, waitMs }) => {
+      await new Promise((resolve) => setTimeout(resolve, waitMs))
+      // Taking the row is the check that the timer was not stopped, paused,
+      // extended or already rung by an open page while this waited.
+      const { data: taken } = await db.from('timers').delete().eq('id', row.id).eq('ends_at', row.ends_at).select('id')
+      if (!taken?.length) return
+      const note = { title: row.title, body: row.body, tag: `timer:${row.id}` }
+      for (const sub of (subs ?? []) as Subscription[]) {
+        if (sub.user_id === row.user_id) await push(sub, note)
+      }
+    }),
+  ).catch((e) => console.error('timers', (e as Error).message))
+  if (plan.ring.length && typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(ringing)
+  else await ringing
+
+  return Response.json({ sent, removed, timers: plan.ring.length })
 })

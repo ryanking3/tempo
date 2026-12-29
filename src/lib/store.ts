@@ -39,8 +39,14 @@ export interface Settings {
   eveningMin: number
   /** True when this device has a server push subscription (reminders arrive with the app closed). */
   pushActive: boolean
-  /** Default focus session length in minutes. */
+  /** Timer length in minutes: the default, and the last one set on the dial. */
   focusMin: number
+  /** Break offered after a timer, as last chosen; 0 for none. */
+  breakMin: number
+  /** Rounds and breaks follow each other without asking, as last chosen. */
+  repeatRounds: boolean
+  /** The timer rings when it ends. */
+  alarmSound: boolean
   /** Minutes of work a day can hold; planning more shows a warning. 0 turns the check off. */
   capacityMin: number
   /** Shows exams, study plans and spaced reviews. Off hides them; nothing is deleted. */
@@ -86,6 +92,9 @@ const defaults = (): Persisted => ({
     eveningMin: 18 * 60,
     pushActive: false,
     focusMin: 25,
+    breakMin: 0,
+    repeatRounds: false,
+    alarmSound: true,
     studyMode: false,
     capacityMin: 8 * 60,
   },

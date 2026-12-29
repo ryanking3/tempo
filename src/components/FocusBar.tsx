@@ -1,44 +1,56 @@
-import { useEffect, useState } from 'react'
-import { remainingMs, useFocus } from '../lib/focus'
+import { clock, remainingMs, timerName, useFocus } from '../lib/focus'
 import { useStore } from '../lib/store'
+import { useUi } from '../lib/ui'
+import { useNow } from '../lib/useTimer'
+import { Icon } from './Icon'
 
-const clock = (ms: number): string => {
-  const total = Math.max(0, Math.ceil(ms / 1000))
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
-}
-
-/** Countdown for the running focus session. Ends itself, and logs the time, at zero. */
+/** The running timer, always in reach under the page. Opens the full timer when pressed. */
 export function FocusBar() {
   const session = useFocus((s) => s.session)
-  const stop = useFocus((s) => s.stop)
-  const task = useStore((s) => (session ? s.data.tasks[session.taskId] : undefined))
-  const [now, setNow] = useState(Date.now)
-
-  useEffect(() => {
-    if (!session) return
-    const tick = () => {
-      const t = Date.now()
-      setNow(t)
-      if (remainingMs(session, t) <= 0) stop(t)
-    }
-    tick()
-    const timer = setInterval(tick, 1000)
-    return () => clearInterval(timer)
-  }, [session, stop])
+  const { pause, resume, extend, stop } = useFocus()
+  const name = useStore((s) => (session ? timerName(session, s.data.tasks) : ''))
+  const setTiming = useUi((s) => s.setTiming)
+  const now = useNow(session !== null)
 
   if (!session) return null
   // Never show more than the session length: `now` can lag a frame behind a new session.
   const left = remainingMs(session, Math.max(now, session.startedAt))
   const progress = 1 - left / (session.durationMin * 60_000)
+  const rest = session.kind === 'break'
+  const open = () => setTiming({})
 
   return (
-    <div className="relative flex items-center gap-3 border-t border-zinc-200 bg-indigo-50 px-4 py-2 dark:border-zinc-800 dark:bg-indigo-950" data-testid="focus-bar">
-      <div className="absolute top-0 left-0 h-0.5 bg-indigo-500" style={{ width: `${Math.min(100, progress * 100)}%` }} />
-      <span className="text-lg font-semibold tabular-nums" role="timer">
+    <div
+      className={`timer-rise relative flex items-center gap-2 border-t border-zinc-200 px-4 py-2 dark:border-zinc-800 ${
+        rest ? 'bg-emerald-50 dark:bg-emerald-950' : 'bg-indigo-50 dark:bg-indigo-950'
+      }`}
+      data-testid="focus-bar"
+    >
+      <div
+        className={`absolute top-0 left-0 h-0.5 transition-[width] duration-1000 ease-linear ${rest ? 'bg-emerald-500' : 'bg-indigo-500'}`}
+        style={{ width: `${Math.max(0, Math.min(100, progress * 100))}%` }}
+      />
+      <span className={`cursor-pointer text-lg font-semibold tabular-nums ${session.pausedAt ? 'timer-blink' : ''}`} role="timer" onClick={open}>
         {clock(left)}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm">{task?.title ?? 'Focus'}</span>
-      <button className="btn" onClick={() => stop()}>
+      <button className="min-w-0 flex-1 cursor-pointer truncate text-left text-sm" onClick={open} title="Open the timer">
+        {name}
+        {(session.repeat || session.round > 1) && !rest && <span className="text-zinc-500"> · round {session.round}</span>}
+        {session.pausedAt && <span className="text-zinc-500"> · paused</span>}
+      </button>
+      {session.pausedAt ? (
+        <button className="btn h-9 w-9 px-0" onClick={() => resume()} aria-label="Resume timer" title="Resume">
+          <Icon name="play" size={15} />
+        </button>
+      ) : (
+        <button className="btn h-9 w-9 px-0" onClick={() => pause()} aria-label="Pause timer" title="Pause">
+          <Icon name="pause" size={15} />
+        </button>
+      )}
+      <button className="btn h-9 px-2 tabular-nums" onClick={() => extend(5)} aria-label="Add 5 minutes" title="Add 5 minutes">
+        +5
+      </button>
+      <button className="btn h-9" onClick={() => stop()}>
         Stop
       </button>
     </div>
