@@ -164,3 +164,20 @@ test('planned tasks with a time come first in time order, showing their slot', a
   await expect(page.getByText('No time yet · 1')).toBeVisible()
   await expect(page.getByText('Planned · 3')).toBeVisible()
 })
+
+test('a day planned past its length shows how far over it is', async ({ page }) => {
+  await page.goto('/')
+  const input = page.getByLabel('Quick capture')
+  await input.fill('Big job today 6h')
+  await input.press('Enter')
+  await expect(page.getByTestId('overload')).toHaveCount(0)
+  await input.fill('Another job today 3h')
+  await input.press('Enter')
+  await expect(page.getByTestId('day-summary')).toContainText('9h left')
+  await expect(page.getByTestId('overload')).toHaveText('1h over')
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
+  await page.getByLabel('Hours of work a day can hold').selectOption('0')
+  await page.getByRole('button', { name: 'Today', exact: true }).first().click()
+  await expect(page.getByTestId('overload')).toHaveCount(0)
+})

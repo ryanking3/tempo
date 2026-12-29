@@ -41,6 +41,8 @@ export interface Settings {
   pushActive: boolean
   /** Default focus session length in minutes. */
   focusMin: number
+  /** Minutes of work a day can hold; planning more shows a warning. 0 turns the check off. */
+  capacityMin: number
   /** Shows exams, study plans and spaced reviews. Off hides them; nothing is deleted. */
   studyMode: boolean
 }
@@ -85,6 +87,7 @@ const defaults = (): Persisted => ({
     pushActive: false,
     focusMin: 25,
     studyMode: false,
+    capacityMin: 8 * 60,
   },
 })
 

@@ -190,6 +190,29 @@ export function SettingsView({ email }: { email: string | null }) {
       </section>
 
       <section className="card space-y-2 p-4">
+        <h2 className="text-sm font-semibold">Day length</h2>
+        <label className="label" htmlFor="capacity">
+          Hours of work a day can hold
+        </label>
+        <select
+          id="capacity"
+          className="input max-w-40"
+          value={settings.capacityMin}
+          onChange={(e) => setSettings({ capacityMin: Number(e.target.value) })}
+        >
+          <option value={0}>No limit</option>
+          {[4, 5, 6, 7, 8, 9, 10, 12].map((h) => (
+            <option key={h} value={h * 60}>
+              {h} hours
+            </option>
+          ))}
+        </select>
+        <p className="text-xs text-zinc-500">
+          Today warns when the tasks and blocks planned for a day add up to more than this.
+        </p>
+      </section>
+
+      <section className="card space-y-2 p-4">
         <div className="flex items-center gap-2">
           <h2 className="flex-1 text-sm font-semibold">Study mode</h2>
           <button

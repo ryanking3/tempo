@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon'
 import { Timeline } from '../components/Timeline'
 import { TASK_DRAG_TYPE, TaskRow } from '../components/TaskRow'
 import { addDays, formatDay, formatDuration, formatShortDate, formatWeek, weekStart } from '../lib/dates'
-import { partitionDay, splitByTime, type Slot } from '../lib/day'
+import { dayLoad, partitionDay, splitByTime, type Slot } from '../lib/day'
 import { isBacklog } from '../lib/search'
 import { live, reorderTask, useStore } from '../lib/store'
 import type { Task } from '../lib/types'
@@ -57,7 +57,10 @@ export function TodayView() {
   const [allBacklog, setAllBacklog] = useState(false)
   const BACKLOG_PREVIEW = 4
   const unblocked = untimed
-  const plannedMin = planned.reduce((sum, t) => sum + (t.estimate_min ?? 0), 0)
+  const capacity = useStore((s) => s.settings.capacityMin)
+  const load = useMemo(() => dayLoad(planned, live(blocks).filter((b) => b.date === date)), [planned, blocks, date])
+  const plannedMin = load.minutes
+  const over = capacity > 0 ? load.minutes - capacity : 0
   const total = planned.length + done.length
   /** What the summary counts: the day, or the whole week in week view. */
   const shown = useMemo(() => {
@@ -184,6 +187,15 @@ export function TodayView() {
               {shown.total ? `${shown.done} of ${shown.total} done` : 'Nothing planned yet'}
               {!week && plannedMin > 0 && ` · ${formatDuration(plannedMin)} left`}
             </div>
+            {!week && over > 0 && (
+              <span
+                className="chip shrink-0 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                title={`${formatDuration(load.minutes)} planned against a ${formatDuration(capacity)} day. Move something to another day, or change the day length in Settings.`}
+                data-testid="overload"
+              >
+                {formatDuration(over)} over
+              </span>
+            )}
           </div>
           {!week && (
             <>
