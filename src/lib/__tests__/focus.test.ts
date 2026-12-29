@@ -16,6 +16,9 @@ const session: Session = {
   breakMin: 0,
   repeat: false,
   round: 1,
+  blockId: null,
+  blockFrom: T0,
+  blockOwn: false,
 }
 
 beforeEach(() => {

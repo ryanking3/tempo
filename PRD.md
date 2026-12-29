@@ -264,6 +264,9 @@ Not built, still open:
 - Built 2026-12-29, for everyone: a timer that stands on its own (no task
   needed), set on a dial, with pause, extra time, breaks and rounds. It rings
   until answered while Tempo is open, and sends a push when it is closed.
+- Built 2026-12-29: a running timer shows as a block on the calendar and
+  follows the timer (more time, stopping early, pauses; a pause over 10 minutes
+  splits it). Setting to turn it off.
 - Study time per subject in a weekly review, from the focus timer.
 - Task templates (e.g. lecture: watch, notes, cards) and rotation timetables.
 - A generic link on a task (a lecture, a question bank).

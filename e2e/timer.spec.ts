@@ -185,3 +185,25 @@ test('the timer sound can be turned off and tried in Settings', async ({ page })
   await page.getByRole('button', { name: 'Turn off the timer sound' }).click()
   await expect(page.getByRole('button', { name: 'Turn on the timer sound' })).toHaveText('Sound off')
 })
+
+test('a running timer is a block on the calendar that follows the timer', async ({ page }) => {
+  await open(page)
+  await page.getByRole('group', { name: 'Quick lengths' }).getByRole('button', { name: '15', exact: true }).click()
+  await page.getByLabel('What the timer is for').fill('Study cardio')
+  await start(page).click()
+  await close(page)
+
+  const block = page.getByTestId('block')
+  await expect(block).toHaveCount(1)
+  await expect(block).toContainText('Study cardio')
+  await expect(block).toContainText('10:00–10:15')
+  await expect(block).toHaveAttribute('data-live', 'true')
+
+  await bar(page).getByRole('button', { name: 'Add 5 minutes' }).click()
+  await expect(block).toContainText('10:00–10:20')
+
+  await page.clock.runFor('08:00')
+  await bar(page).getByRole('button', { name: 'Stop' }).click()
+  await expect(block).toContainText('10:00–10:08')
+  await expect(block).not.toHaveAttribute('data-live')
+})

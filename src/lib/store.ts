@@ -47,6 +47,8 @@ export interface Settings {
   repeatRounds: boolean
   /** The timer rings when it ends. */
   alarmSound: boolean
+  /** A running timer is drawn as a block on the calendar. */
+  timerBlocks: boolean
   /** Minutes of work a day can hold; planning more shows a warning. 0 turns the check off. */
   capacityMin: number
   /** Shows exams, study plans and spaced reviews. Off hides them; nothing is deleted. */
@@ -95,6 +97,7 @@ const defaults = (): Persisted => ({
     breakMin: 0,
     repeatRounds: false,
     alarmSound: true,
+    timerBlocks: true,
     studyMode: false,
     capacityMin: 8 * 60,
   },

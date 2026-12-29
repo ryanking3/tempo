@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { logFocus } from './store'
+import { blockIsLive, closeBlock, openBlock, SPLIT_MS, stretchBlock, type BlockLink } from './timerBlock'
 
 const KEY = 'tempo:focus'
 const MIN = 60_000
@@ -8,7 +9,7 @@ const MIN = 60_000
 export const MISSED_MS = 90_000
 export const MAX_TIMER_MIN = 180
 
-export interface Session {
+export interface Session extends BlockLink {
   id: string
   /** The task the time is logged on; null for a timer on its own. */
   taskId: string | null
@@ -39,6 +40,8 @@ export interface StartOptions {
   breakMin?: number
   repeat?: boolean
   round?: number
+  /** The block of the timer this one carries on from, to lengthen instead of adding another. */
+  carry?: BlockLink
 }
 
 /** A timer that reached zero. */
@@ -83,6 +86,9 @@ const fill = (s: Partial<Session> & Pick<Session, 'startedAt' | 'durationMin'>):
   breakMin: s.breakMin ?? 0,
   repeat: s.repeat ?? false,
   round: s.round ?? 1,
+  blockId: s.blockId ?? null,
+  blockFrom: s.blockFrom ?? s.startedAt,
+  blockOwn: s.blockOwn ?? false,
 })
 
 const load = (): Session | null => {
@@ -155,7 +161,16 @@ const logged = (s: Session, now: number) => {
 
 export const useFocus = create<FocusState>()((set, get) => {
   const begin = (opts: StartOptions, now: number) => {
-    const session = fill({ ...opts, startedAt: now, pausedAt: null, id: undefined })
+    const { carry, ...rest } = opts
+    const end = now + opts.durationMin * MIN
+    let link: BlockLink = { blockId: null, blockFrom: now, blockOwn: false }
+    if ((opts.kind ?? 'focus') === 'focus') {
+      if (carry && blockIsLive(carry.blockId)) {
+        link = carry
+        stretchBlock(link, end)
+      } else link = openBlock({ taskId: opts.taskId ?? null, label: opts.label ?? '' }, now, end)
+    }
+    const session = fill({ ...rest, ...link, startedAt: now, pausedAt: null, id: undefined })
     save(session)
     return session
   }
@@ -181,7 +196,16 @@ export const useFocus = create<FocusState>()((set, get) => {
     resume(now = Date.now()) {
       const { session } = get()
       if (!session || session.pausedAt === null) return
-      change({ ...session, startedAt: session.startedAt + (now - session.pausedAt), pausedAt: null })
+      const end = now + remainingMs(session, now)
+      let link: BlockLink = { blockId: session.blockId, blockFrom: session.blockFrom, blockOwn: session.blockOwn }
+      if (session.kind === 'focus') {
+        if (now - session.pausedAt > SPLIT_MS) {
+          // A long pause is not part of the block: it ends where the pause began, and a new one starts here.
+          closeBlock(link, session.pausedAt)
+          link = openBlock(session, now, end)
+        } else stretchBlock(link, end)
+      }
+      change({ ...session, ...link, startedAt: session.startedAt + (now - session.pausedAt), pausedAt: null })
     },
 
     extend(minutes, now = Date.now()) {
@@ -190,13 +214,16 @@ export const useFocus = create<FocusState>()((set, get) => {
       // Never past the longest timer, counted from now.
       const room = Math.floor((MAX_TIMER_MIN * MIN - remainingMs(session, now)) / MIN)
       const add = Math.min(minutes, Math.max(0, room))
-      if (add > 0) change({ ...session, durationMin: session.durationMin + add })
+      if (add <= 0) return
+      stretchBlock(session, now + remainingMs(session, now) + add * MIN)
+      change({ ...session, durationMin: session.durationMin + add })
     },
 
     stop(now = Date.now()) {
       const { session } = get()
       if (!session) return
       logged(session, now)
+      closeBlock(session, at(session, now))
       save(null)
       set({ session: null })
     },
@@ -206,6 +233,7 @@ export const useFocus = create<FocusState>()((set, get) => {
       if (!session || remainingMs(session, now) > 0) return
       const ended = session.startedAt + session.durationMin * MIN
       logged(session, ended)
+      closeBlock(session, ended)
       const missed = now - ended > MISSED_MS
       const following = session.repeat && !missed ? nextPhase(session) : null
       set({
@@ -220,8 +248,10 @@ export const useFocus = create<FocusState>()((set, get) => {
     again(minutes, now = Date.now()) {
       const { done } = get()
       if (!done) return
-      const { taskId, label, kind, focusMin, breakMin, repeat, round } = done.session
-      get().start({ durationMin: minutes, taskId, label, kind, focusMin, breakMin, repeat, round }, now)
+      const { taskId, label, kind, focusMin, breakMin, repeat, round, blockId, blockFrom, blockOwn } = done.session
+      // Soon after it ended, the extra minutes lengthen the same block.
+      const carry = now - done.at <= SPLIT_MS ? { blockId, blockFrom, blockOwn } : undefined
+      get().start({ durationMin: minutes, taskId, label, kind, focusMin, breakMin, repeat, round, carry }, now)
     },
 
     next(now = Date.now()) {

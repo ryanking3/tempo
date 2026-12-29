@@ -311,6 +311,16 @@ extended, followed by a break, and run in rounds that start by themselves.
   rings until answered (`TimerHost` shows the card); one that carried on by
   itself chimes once. A timer that ran out more than 90 seconds ago, with the
   app closed, is reported without ringing.
+- **On the calendar** (`timerBlock.ts`, setting `timerBlocks`, on by default):
+  a focus timer is an ordinary block from when it started to when it will end,
+  in clock time. The session holds `blockId`, `blockFrom` and `blockOwn`. More
+  time moves the end; a pause of up to 10 minutes stretches it; a longer pause
+  ends the block where the pause began and resuming starts a new one. Stopping
+  ends it there, and a block of the timer's own under 2 minutes is removed. A
+  timer for a task whose block covers now uses that block and only ever
+  lengthens it. Rounds get a block each; breaks are gaps. "+5 min" on a
+  finished timer lengthens the same block. Blocks stop at midnight. The
+  timeline marks the live block (`data-live`).
 - **With the page closed** (`timerPush.ts`, migration 0007, `send-reminders`):
   the app writes the end time to the `timers` table. Each minute the sender
   takes the timers ending before its next run and, in a background task, waits

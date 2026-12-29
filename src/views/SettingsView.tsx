@@ -248,6 +248,15 @@ export function SettingsView({ email }: { email: string | null }) {
           </button>
           <button
             className="btn"
+            aria-pressed={settings.timerBlocks}
+            onClick={() => setSettings({ timerBlocks: !settings.timerBlocks })}
+            aria-label={settings.timerBlocks ? 'Stop showing timers on the calendar' : 'Show timers on the calendar'}
+          >
+            <Icon name="timer" size={15} />
+            On the calendar: {settings.timerBlocks ? 'yes' : 'no'}
+          </button>
+          <button
+            className="btn"
             onClick={() => {
               unlockAudio()
               chime()

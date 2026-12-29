@@ -99,6 +99,7 @@ src/lib/          Logic with no React: the part that carries the tests
   alarm.ts        Timer sound (Web Audio)
   useTimer.ts     Runs the timer for the app: ends it, rings, tab title, server row
   timerPush.ts    Writes the running timer's end time to the `timers` table
+  timerBlock.ts   Draws a running timer as a calendar block (start, stretch, split, close)
   notify.ts, push.ts, useReminders.ts   Notifications
   ui.ts           UI state store (view, date, open dialogs) and shared hooks
   undo.ts         Toast store and `undoable()`, which wraps a change so it can be reversed

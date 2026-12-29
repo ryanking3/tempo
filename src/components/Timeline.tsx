@@ -7,6 +7,7 @@ import { addTask, blockHabit, blockTask, live, moveTaskToDay, toggleCheck, toggl
 import type { Block, Task } from '../lib/types'
 import { HABIT_DRAG_TYPE, useNowMinutes, useTasks, useToday, useUi, type BlockDraft } from '../lib/ui'
 import { completeTask } from '../lib/complete'
+import { useFocus } from '../lib/focus'
 import { BlockEditor } from './BlockEditor'
 import { Icon } from './Icon'
 import { InlineAdd } from './InlineAdd'
@@ -77,6 +78,8 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
   const checks = useStore((s) => s.data.checks)
   const areaFilter = useStore((s) => s.settings.areaFilter)
   const patch = useStore((s) => s.patch)
+  /** The block a running timer is filling. */
+  const liveBlock = useFocus((s) => s.session?.blockId ?? null)
   const setDate = useUi((s) => s.setDate)
   const setMode = useUi((s) => s.setMode)
   const dayTasks = useTasks()
@@ -467,7 +470,8 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
               <div
                 key={b.id}
                 data-testid="block"
-                className={`pointer-events-auto absolute cursor-grab touch-none overflow-hidden rounded-md border-l-4 px-2 text-xs select-none ${
+                data-live={b.id === liveBlock || undefined}
+                className={`${b.id === liveBlock ? 'timer-live ' : ''}pointer-events-auto absolute cursor-grab touch-none overflow-hidden rounded-md border-l-4 px-2 text-xs select-none ${
                   drag?.id === b.id ? 'z-20 shadow-lg' : 'z-10'
                 } ${done ? 'opacity-50' : ''}`}
                 style={{
