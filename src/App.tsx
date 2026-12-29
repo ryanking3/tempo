@@ -10,6 +10,7 @@ import { Search } from './components/Search'
 import { SetPassword } from './components/SetPassword'
 import { SignIn } from './components/SignIn'
 import { TaskEditor } from './components/TaskEditor'
+import { WeekReview } from './components/WeekReview'
 import { Toast } from './components/Toast'
 import { seedIfEmpty, useStore } from './lib/store'
 import { arrivedToSetPassword, supabase } from './lib/supabase'
@@ -101,7 +102,7 @@ function AreaFilter() {
 }
 
 function Shell({ email }: { email: string | null }) {
-  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, draft, scheduling, setScheduling, creating, setCreating, searching, setSearching } =
+  const { view, setView, editingTaskId, editTask, planning, setPlanning, reviewing, setReviewing, mode, draft, scheduling, setScheduling, creating, setCreating, searching, setSearching } =
     useUi()
 
   // Cmd/Ctrl+K opens search from anywhere.
@@ -249,7 +250,12 @@ function Shell({ email }: { email: string | null }) {
       {searching && <Search onClose={() => setSearching(false)} />}
       {creating && <TaskEditor initial={creating} onClose={() => setCreating(null)} />}
       {planning && <PlanDay onClose={() => setPlanning(false)} />}
-      {reviewing && <ReviewDay onClose={() => setReviewing(false)} />}
+      {reviewing &&
+        (mode === 'week' && view === 'today' ? (
+          <WeekReview onClose={() => setReviewing(false)} />
+        ) : (
+          <ReviewDay onClose={() => setReviewing(false)} />
+        ))}
       {/* Last, so it sits above Plan day when opened from there. */}
       {scheduling && <BlockEditor draft={scheduling} onClose={() => setScheduling(null)} />}
     </div>

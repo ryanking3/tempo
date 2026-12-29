@@ -114,3 +114,28 @@ test('drawing on the week grid makes a block on that day, and the arrows move by
   await page.getByRole('tab', { name: 'Day' }).click()
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
 })
+
+test('the week review sums up the week and moves what is left to next Monday', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 30, 10, 0))
+  await page.goto('/')
+  const input = page.getByLabel('Quick capture')
+  for (const t of ['Ship report today #work', 'Call bank today #personal', 'Tidy desk tomorrow #personal']) {
+    await input.fill(t)
+    await input.press('Enter')
+  }
+  await page.getByTestId('task-row').filter({ hasText: 'Ship report' }).getByRole('checkbox').click()
+
+  await page.getByRole('tab', { name: 'Week' }).click()
+  await page.getByRole('button', { name: 'Review week' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByTestId('week-summary')).toContainText('1done')
+  await expect(dialog.getByTestId('week-summary')).toContainText('2left')
+  await expect(dialog.getByLabel('Done by area')).toContainText('Work')
+  await expect(dialog.getByText('Unfinished · 2')).toBeVisible()
+
+  await dialog.getByRole('button', { name: 'Move all to next Monday' }).click()
+  await expect(dialog.getByText('Nothing left over from this week.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+  await page.getByRole('button', { name: 'Next week' }).click()
+  await expect(page.getByTestId('untimed-task')).toHaveCount(2)
+})

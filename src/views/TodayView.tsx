@@ -197,6 +197,12 @@ export function TodayView() {
               </span>
             )}
           </div>
+          {week && (
+            <button className="btn px-2.5" onClick={() => setReviewing(true)} aria-label="Review week" title="Review the week">
+              <Icon name="moon" size={15} />
+              <span className="hidden sm:inline">Review week</span>
+            </button>
+          )}
           {!week && (
             <>
           <button
