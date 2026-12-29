@@ -16,6 +16,8 @@ interface Props {
   hideDate?: string
   /** Start of the task's time block (minutes from midnight), shown as a chip. */
   startMin?: number
+  /** End of its time block; with it the row shows the whole slot. */
+  endMin?: number
   actions?: ReactNode
   /** Extra controls on their own line under the task (used where they need room, e.g. filing in the Inbox). */
   below?: ReactNode
@@ -27,7 +29,7 @@ interface Props {
   onReorder?: (draggedId: string, after: boolean) => void
 }
 
-export function TaskRow({ task, hideDate, startMin, actions, below, hideArea, testId = 'task-row', onReorder }: Props) {
+export function TaskRow({ task, hideDate, startMin, endMin, actions, below, hideArea, testId = 'task-row', onReorder }: Props) {
   const [dropSide, setDropSide] = useState<'before' | 'after' | null>(null)
   /** The title being typed while renaming in place, or null when not renaming. */
   const [renaming, setRenaming] = useState<string | null>(null)
@@ -131,6 +133,7 @@ export function TaskRow({ task, hideDate, startMin, actions, below, hideArea, te
             <span className="chip bg-indigo-50 text-indigo-700 tabular-nums dark:bg-indigo-950 dark:text-indigo-300" title="On the timeline">
               <Icon name="clock" size={11} />
               {formatTime(startMin)}
+              {endMin !== undefined && `–${formatTime(endMin)}`}
             </span>
           )}
           {area && !hideArea && (

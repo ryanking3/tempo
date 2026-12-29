@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon'
 import { Timeline } from '../components/Timeline'
 import { TASK_DRAG_TYPE, TaskRow } from '../components/TaskRow'
 import { addDays, formatDay, formatDuration, formatShortDate, formatWeek, weekStart } from '../lib/dates'
-import { partitionDay } from '../lib/day'
+import { partitionDay, splitByTime, type Slot } from '../lib/day'
 import { isBacklog } from '../lib/search'
 import { live, reorderTask, useStore } from '../lib/store'
 import type { Task } from '../lib/types'
@@ -43,16 +43,20 @@ export function TodayView() {
   }, [tasks, date, today])
   /** Task id → start of its block on this day. */
   const blockStart = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const b of live(blocks)) if (b.date === date && b.task_id) map.set(b.task_id, b.start_min)
+    const map = new Map<string, Slot>()
+    for (const b of live(blocks)) {
+      if (b.date === date && b.task_id) map.set(b.task_id, { start: b.start_min, end: b.start_min + b.duration_min })
+    }
     return map
   }, [blocks, date])
+  /** Tasks on the calendar come first, in time order; the rest keep their manual order. */
+  const { timed, untimed } = useMemo(() => splitByTime(planned, blockStart), [planned, blockStart])
 
   /** Open tasks with no day and no deadline: always in reach while planning. */
   const backlog = useMemo(() => tasks.filter(isBacklog), [tasks])
   const [allBacklog, setAllBacklog] = useState(false)
   const BACKLOG_PREVIEW = 4
-  const unblocked = planned.filter((t) => !blockStart.has(t.id))
+  const unblocked = untimed
   const plannedMin = planned.reduce((sum, t) => sum + (t.estimate_min ?? 0), 0)
   const total = planned.length + done.length
   /** What the summary counts: the day, or the whole week in week view. */
@@ -248,18 +252,42 @@ export function TodayView() {
 
           <div className={`section-title ${overdue.length ? '' : '!mt-0'}`}>Planned · {planned.length}</div>
           {planned.length ? (
-            <div className="card">
-              {planned.map((t) => (
-                <TaskRow
-                  key={t.id}
-                  task={t}
-                  hideDate={date}
-                  startMin={blockStart.get(t.id)}
-                  actions={blockAction(t)}
-                  onReorder={(id, after) => reorderTask(id, t.id, after, planned)}
-                />
-              ))}
-            </div>
+            <>
+              {timed.length > 0 && (
+                <div className="card" data-testid="planned-timed">
+                  {timed.map((t) => (
+                    <TaskRow
+                      key={t.id}
+                      task={t}
+                      hideDate={date}
+                      startMin={blockStart.get(t.id)!.start}
+                      endMin={blockStart.get(t.id)!.end}
+                    />
+                  ))}
+                </div>
+              )}
+              {untimed.length > 0 && (
+                <section aria-label="No time yet">
+                  {timed.length > 0 && (
+                    <div className="mt-3 mb-1.5 flex items-center gap-2 text-xs text-zinc-500">
+                      No time yet · {untimed.length}
+                      <span className="ml-auto text-zinc-400">Tap the clock or drag onto the schedule</span>
+                    </div>
+                  )}
+                  <div className="card" data-testid="planned-untimed">
+                    {untimed.map((t) => (
+                      <TaskRow
+                        key={t.id}
+                        task={t}
+                        hideDate={date}
+                        actions={blockAction(t)}
+                        onReorder={(id, after) => reorderTask(id, t.id, after, untimed)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
           ) : empty ? (
             <div className="card px-4 py-6 text-sm" data-testid="empty-day">
               <p className="font-medium">A clear day.</p>
@@ -325,7 +353,7 @@ export function TodayView() {
               <div className="section-title !mt-0">Done · {done.length}</div>
               <div className="card">
                 {done.map((t) => (
-                  <TaskRow key={t.id} task={t} hideDate={date} startMin={blockStart.get(t.id)} />
+                  <TaskRow key={t.id} task={t} hideDate={date} startMin={blockStart.get(t.id)?.start} endMin={blockStart.get(t.id)?.end} />
                 ))}
               </div>
             </>

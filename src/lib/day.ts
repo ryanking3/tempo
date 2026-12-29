@@ -20,3 +20,20 @@ export function partitionDay(tasks: Task[], date: string, today: string) {
   }
   return { planned, overdue, done }
 }
+
+/** Start and end of a task's time block, in minutes from midnight. */
+export interface Slot {
+  start: number
+  end: number
+}
+
+/**
+ * Splits a day's tasks into those with a time block, in time order, and the
+ * rest, left in the order given.
+ */
+export function splitByTime<T extends { id: string }>(tasks: T[], slots: Map<string, Slot>): { timed: T[]; untimed: T[] } {
+  const timed = tasks
+    .filter((t) => slots.has(t.id))
+    .sort((a, b) => slots.get(a.id)!.start - slots.get(b.id)!.start || slots.get(a.id)!.end - slots.get(b.id)!.end)
+  return { timed, untimed: tasks.filter((t) => !slots.has(t.id)) }
+}

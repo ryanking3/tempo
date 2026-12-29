@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo quick start</title>
+<meta name="claude:search" content="A one-page guide to using Tempo, a daily planner app for tasks, a timed day, habits and notes. It covers signing in, installing it on an iPhone or Mac, the daily routine of capturing, planning and reviewing, and Study mode for exams, study sessions, spaced reviews and a learning log. A plain reference sheet with numbered steps and example capture lines.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* Layout: one reading column, numbered sections, example lines set as chips. */
+:root {
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --ink: #1c1f2b;
+  --muted: #5d6478;
+  --line: #dfe2ec;
+  --accent: #4a4fd6;
+  --accent-soft: #e8e9fb;
+  --display: 'Source Serif 4', Georgia, serif;
+  --body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #12131a; --surface: #1b1d27; --ink: #eceef6; --muted: #a2a8bc;
+    --line: #2d3040; --accent: #9ea3ff; --accent-soft: #272a4a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12131a; --surface: #1b1d27; --ink: #eceef6; --muted: #a2a8bc;
+  --line: #2d3040; --accent: #9ea3ff; --accent-soft: #272a4a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.55 var(--body);
+}
+main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; display: grid; gap: 28px; }
+h1 { font: 600 2rem/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 1.25rem/1.25 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 600 0.95rem/1.3 var(--body); margin: 0; }
+p { margin: 0; }
+.lede { color: var(--muted); margin-top: 8px; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 14px; }
+.head { display: flex; align-items: baseline; gap: 10px; }
+.num { font: 600 0.8rem var(--body); color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
+ol, ul { margin: 0; padding-left: 1.25rem; display: grid; gap: 6px; }
+b { font-weight: 600; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.url { font-weight: 500; overflow-wrap: anywhere; }
+.examples { display: flex; flex-wrap: wrap; gap: 8px; }
+code {
+  font: 0.875rem ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--accent-soft); border-radius: 6px; padding: 3px 8px; overflow-wrap: anywhere;
+}
+dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; }
+dt { font-weight: 600; }
+dd { margin: 0; color: var(--muted); }
+.note { color: var(--muted); font-size: 0.9rem; }
+@media (max-width: 420px) { dl { grid-template-columns: 1fr; gap: 2px; } dd { margin-bottom: 8px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Tempo quick start</h1>
+    <p class="lede">A daily planner for tasks, a timed day, habits and notes. It works on your phone and your laptop and keeps them in sync.</p>
+  </header>
+
+  <section>
+    <div class="head"><span class="num">1</span><h2>Get in</h2></div>
+    <ol>
+      <li>Open <a class="url" href="https://tempo-orpin-theta.vercel.app">tempo-orpin-theta.vercel.app</a> and sign in with the email and password you were given.</li>
+      <li><b>iPhone:</b> open it in Safari, tap Share, then Add to Home Screen. It then opens like an app.</li>
+      <li><b>Mac:</b> in Safari choose File, then Add to Dock. In Chrome choose Install.</li>
+    </ol>
+    <p class="note">It works offline. Changes sync when you are back online.</p>
+  </section>
+
+  <section>
+    <div class="head"><span class="num">2</span><h2>The daily routine</h2></div>
+    <dl>
+      <dt>Capture</dt><dd>Type into the box at the top and press Enter, or tap the microphone and say it. Do this the moment something comes up.</dd>
+      <dt>Plan day</dt><dd>In the morning, tap Plan day on Today. Pull in what you will do and give the important things a time.</dd>
+      <dt>Do</dt><dd>Work from Today. Tick a task to finish it. Open a task and tap Focus to run a timer on it.</dd>
+      <dt>Review</dt><dd>In the evening, tap Review. Move what is left to tomorrow or back to the backlog.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <div class="head"><span class="num">3</span><h2>Typing a task</h2></div>
+    <p>Dates, times and lengths are understood as you type. Try these:</p>
+    <div class="examples">
+      <code>Call dentist tomorrow at 3pm 30m</code>
+      <code>Gym at 18:00 1h #personal</code>
+      <code>Pay rent due fri p1</code>
+      <code>Stretch daily</code>
+    </div>
+    <ul>
+      <li><b>#name</b> files it under an area. <b>p1</b> to <b>p3</b> sets priority.</li>
+      <li><b>at 3pm</b> puts it on the timeline. <b>30m</b> or <b>1h</b> sets how long.</li>
+      <li>The pencil in the capture box opens the full form instead.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="head"><span class="num">4</span><h2>Giving things a time</h2></div>
+    <ul>
+      <li>Tap the clock on a task to pick a start time and length.</li>
+      <li>Or drag a task onto the timeline. On a phone, press and hold first, then drag.</li>
+      <li>Drag a block to move it, and drag its bottom edge to make it longer or shorter.</li>
+      <li>Switch to Week to see and move blocks across seven days.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="head"><span class="num">5</span><h2>Study mode</h2></div>
+    <p>Turn it on in Settings (the sliders button), once on each device. Turning it off later only hides it.</p>
+    <ol>
+      <li>Open <b>Exams</b>, add an exam and its date.</li>
+      <li>Add its topics. Mark each one's weight, and how confident you feel from 1 to 5.</li>
+      <li>Set your study hours for each weekday, then tap <b>Plan study sessions</b>.</li>
+    </ol>
+    <ul>
+      <li>Tempo puts a study task on each day up to the exam. Big topics and shaky ones get more sessions.</li>
+      <li>Today shows a countdown to the next exam.</li>
+      <li>When you finish a session, tap <b>Add reviews</b> on the message that appears. It schedules short reviews 1, 3, 7 and 14 days later.</li>
+      <li>If your confidence or hours change, tap <b>Update plan</b>. Finished sessions are kept.</li>
+      <li>In the evening Review, the <b>Learning log</b> line saves one thing worth remembering into a note, under the date.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="head"><span class="num">6</span><h2>The other screens</h2></div>
+    <dl>
+      <dt>Inbox</dt><dd>Tasks with no area yet. Sort them when you have a minute.</dd>
+      <dt>Upcoming</dt><dd>Everything with a date, in order.</dd>
+      <dt>Notes</dt><dd>Free text. The first line is the title.</dd>
+      <dt>Habits</dt><dd>Things to tick every day, and routines such as Morning. They show on Today under your tasks.</dd>
+      <dt>Areas</dt><dd>The parts of your life, such as Study and Personal. Use the chips at the top to see one at a time.</dd>
+      <dt>Search</dt><dd>The magnifier finds tasks, timeline blocks and notes.</dd>
+    </dl>
+    <p class="note">Most changes show an Undo button for a few seconds, so it is safe to try things.</p>
+  </section>
+</main>
+</body>
+</html>

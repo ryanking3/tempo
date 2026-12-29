@@ -43,7 +43,7 @@ blocked from pushing.
 - **Git identity:** this repo's local config commits as `Ryan King` with the
   GitHub noreply address of the personal account. Do not change it to a work
   address.
-- **GitHub:** remote is `https://github.com/ryanking3/tempo` (private). The
+- **GitHub:** remote is `https://github.com/ryanking3/tempo` (public). The
   repo-local credential helper reads the `ryanking3` token from `gh`, so
   `git push` works while the work account stays the active `gh` account. For
   `gh` commands against this repo, prefix them:

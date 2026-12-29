@@ -147,3 +147,20 @@ test('the editor sets a Jira link and a repeat', async ({ page }) => {
   await page.getByRole('button', { name: 'Upcoming' }).click()
   await expect(page.getByTestId('task-row')).toContainText('Fix login POD-123')
 })
+
+test('planned tasks with a time come first in time order, showing their slot', async ({ page }) => {
+  await page.goto('/')
+  const input = page.getByLabel('Quick capture')
+  for (const t of ['Evening run today at 19:00 30m', 'Loose end today', 'Standup today at 09:30 15m']) {
+    await input.fill(t)
+    await input.press('Enter')
+  }
+  const timed = page.getByTestId('planned-timed').getByTestId('task-row')
+  await expect(timed).toHaveCount(2)
+  await expect(timed.nth(0)).toContainText('Standup')
+  await expect(timed.nth(0)).toContainText('09:30–09:45')
+  await expect(timed.nth(1)).toContainText('19:00–19:30')
+  await expect(page.getByLabel('No time yet').getByTestId('task-row')).toHaveText(/Loose end/)
+  await expect(page.getByText('No time yet · 1')).toBeVisible()
+  await expect(page.getByText('Planned · 3')).toBeVisible()
+})
