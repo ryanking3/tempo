@@ -53,13 +53,16 @@ Home Screen.
 1. Create keys: `npx web-push generate-vapid-keys`.
 2. Add the **public** key as `VITE_VAPID_PUBLIC_KEY` (in `.env.local` and on the
    host), then redeploy.
-3. Install the Supabase CLI, `supabase link`, then set function secrets:
+3. Set the function's secrets in the Supabase dashboard (Edge Functions →
+   Secrets): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (the app's
+   `https://` address, or `mailto:you@example.com`) and `CRON_SECRET` (a long
+   random string, for example from `openssl rand -hex 32`).
 
-   ```bash
-   supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… \
-     VAPID_SUBJECT=mailto:you@example.com CRON_SECRET=<long random string>
-   supabase functions deploy send-reminders --no-verify-jwt
-   ```
+   The function itself needs no deploy step: the GitHub integration deploys
+   `supabase/functions/send-reminders` on each push to `main` (seen 2026-12-29:
+   it answers `401 unauthorized` until it is called with the secret). Without
+   the integration, use the CLI: `supabase link`, then
+   `supabase functions deploy send-reminders --no-verify-jwt`.
 
 4. Schedule it every minute. In the SQL Editor (enable the `pg_cron` and
    `pg_net` extensions first under Database → Extensions):

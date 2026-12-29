@@ -3,7 +3,7 @@
 //
 // For every subscribed device it works out the local date and minute in that
 // device's time zone, then sends:
-//   - a reminder for each time block starting `lead_min` minutes from now
+//   - a reminder for each time block (task, habit or plain) starting `lead_min` minutes from now
 //   - the morning "plan" and evening "review" nudges at their set minute
 //
 // It matches on the exact minute, so it relies on being called every minute.
@@ -53,9 +53,13 @@ function localNow(tz: string, now: Date): { date: string; minute: number } {
 }
 
 Deno.serve(async (req) => {
-  if (req.headers.get('authorization') !== `Bearer ${Deno.env.get('CRON_SECRET')}`) {
+  // With no secret set, nothing is allowed in (not even "Bearer undefined").
+  const secret = Deno.env.get('CRON_SECRET')
+  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) {
     return new Response('unauthorized', { status: 401 })
   }
+  const vapid = ['VAPID_SUBJECT', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'].filter((k) => !Deno.env.get(k))
+  if (vapid.length) return new Response(`missing secrets: ${vapid.join(', ')}`, { status: 500 })
 
   webpush.setVapidDetails(
     Deno.env.get('VAPID_SUBJECT')!,
@@ -85,7 +89,7 @@ Deno.serve(async (req) => {
     if (start < 1440) {
       const { data: blocks } = await db
         .from('blocks')
-        .select('id, task_id, label, start_min')
+        .select('id, task_id, habit_id, label, start_min')
         .eq('user_id', sub.user_id)
         .eq('date', local.date)
         .eq('start_min', start)
@@ -95,11 +99,18 @@ Deno.serve(async (req) => {
         ? await db.from('tasks').select('id, title, done, deleted').eq('user_id', sub.user_id).in('id', taskIds)
         : { data: [] }
       const byId = new Map((tasks ?? []).map((t) => [t.id, t]))
+      const habitIds = (blocks ?? []).map((b) => b.habit_id).filter(Boolean)
+      const { data: habits } = habitIds.length
+        ? await db.from('habits').select('id, name, deleted').eq('user_id', sub.user_id).in('id', habitIds)
+        : { data: [] }
+      const habitById = new Map((habits ?? []).map((h) => [h.id, h]))
       for (const b of blocks ?? []) {
         const task = b.task_id ? byId.get(b.task_id) : undefined
         if (b.task_id && (!task || task.done || task.deleted)) continue
+        const habit = b.habit_id ? habitById.get(b.habit_id) : undefined
+        if (b.habit_id && (!habit || habit.deleted)) continue
         notes.push({
-          title: task?.title ?? (b.label || 'Time block'),
+          title: task?.title ?? habit?.name ?? (b.label || 'Time block'),
           body: sub.lead_min > 0 ? `Starts at ${clock(b.start_min)} (in ${sub.lead_min} min)` : 'Starting now',
           tag: `${local.date}:block:${b.id}:${b.start_min}`,
         })
