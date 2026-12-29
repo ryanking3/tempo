@@ -411,3 +411,20 @@ test('a habit with a daily number is done when the number is reached', async ({ 
   await page.getByRole('checkbox', { name: 'Questions', exact: true }).click()
   await expect(count).toHaveValue('40')
 })
+
+test('a deleted task can be restored from Settings after the Undo has gone', async ({ page }) => {
+  await capture(page, 'Renew passport today')
+  await page.getByRole('button', { name: 'Details for Renew passport' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByTestId('toast').getByRole('button', { name: 'Dismiss' }).click()
+  await expect(page.getByTestId('task-row')).toHaveCount(0)
+
+  await nav(page, 'Settings')
+  const trash = page.getByLabel('Recently deleted')
+  await expect(trash.getByTestId('trash-item')).toContainText('Renew passport')
+  await trash.getByRole('button', { name: 'Restore Renew passport' }).click()
+  await expect(trash.getByText('Nothing deleted in the last 30 days.')).toBeVisible()
+
+  await nav(page, 'Today')
+  await expect(page.getByTestId('task-row')).toContainText('Renew passport')
+})

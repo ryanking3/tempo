@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { formatTime, todayISO } from '../lib/dates'
 import { notificationsSupported, requestNotifications } from '../lib/notify'
 import { disablePush, enablePush, pushAvailable } from '../lib/push'
-import { exportJSON, useStore, type Settings } from '../lib/store'
+import { exportJSON, restoreNote, restoreTask, useStore, type Settings } from '../lib/store'
 import { supabase } from '../lib/supabase'
 import { stopSync, syncNow } from '../lib/sync'
+import { trashed, TRASH_DAYS } from '../lib/trash'
+import { useToday } from '../lib/ui'
 
 const STATUS_TEXT = {
   local: 'Local only — data stays on this device',
@@ -109,6 +111,52 @@ function Reminders() {
           />
         </div>
       </div>
+    </section>
+  )
+}
+
+const TRASH_PREVIEW = 6
+
+function Trash() {
+  const data = useStore((s) => s.data)
+  const today = useToday()
+  const items = useMemo(() => trashed(data, today), [data, today])
+  const [all, setAll] = useState(false)
+  return (
+    <section className="card space-y-2 p-4" aria-label="Recently deleted">
+      <h2 className="text-sm font-semibold">Recently deleted</h2>
+      {items.length ? (
+        <>
+          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            {(all ? items : items.slice(0, TRASH_PREVIEW)).map((item) => (
+              <li key={`${item.kind}:${item.id}`} className="flex items-center gap-2 py-1.5 text-sm" data-testid="trash-item">
+                <span className="chip shrink-0">{item.kind === 'task' ? 'Task' : 'Note'}</span>
+                <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                <span className="hidden shrink-0 text-xs text-zinc-500 sm:inline">
+                  {new Date(item.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                </span>
+                <button
+                  className="btn shrink-0 px-2 py-1 text-xs"
+                  aria-label={`Restore ${item.title}`}
+                  onClick={() => (item.kind === 'task' ? restoreTask(item.id) : restoreNote(item.id))}
+                >
+                  Restore
+                </button>
+              </li>
+            ))}
+          </ul>
+          {items.length > TRASH_PREVIEW && (
+            <button className="cursor-pointer text-xs text-zinc-500 hover:text-indigo-600" onClick={() => setAll(!all)}>
+              {all ? 'Show fewer' : `Show all ${items.length}`}
+            </button>
+          )}
+        </>
+      ) : (
+        <p className="text-xs text-zinc-500">Nothing deleted in the last {TRASH_DAYS} days.</p>
+      )}
+      {items.length > 0 && (
+        <p className="text-xs text-zinc-500">Deleted tasks and notes can be brought back for {TRASH_DAYS} days.</p>
+      )}
     </section>
   )
 }
@@ -246,6 +294,8 @@ export function SettingsView({ email }: { email: string | null }) {
         />
         <p className="text-xs text-zinc-500">Stored on this device only.</p>
       </section>
+
+      <Trash />
 
       <section className="card space-y-2 p-4">
         <h2 className="text-sm font-semibold">Data</h2>

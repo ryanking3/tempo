@@ -88,6 +88,9 @@ src/lib/          Logic with no React: the part that carries the tests
   notes.ts        Note title, preview and search
   study.ts        Study mode: session planner, review dates, exam countdown and progress
   complete.ts     Completing a task with Undo (and the review offer in study mode)
+  swipe.ts        Phone swipe on a task row: right completes, left moves to tomorrow
+  week.ts         Weekly review totals
+  trash.ts        Recently deleted tasks and notes (restore is in store.ts)
   search.ts       Search over tasks, blocks and notes; what counts as backlog
   touchDrag.ts    Press-and-hold drag and drop for touch
   reminders.ts    Which reminders are due now

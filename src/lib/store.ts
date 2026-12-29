@@ -295,6 +295,20 @@ export function deleteTask(id: string): void {
   for (const b of live(data.blocks)) if (b.task_id === id) remove('blocks', b.id)
 }
 
+/** Brings back a deleted task with the subtasks and time blocks deleted with it. */
+export function restoreTask(id: string): void {
+  const { data, patch } = useStore.getState()
+  if (!data.tasks[id]?.deleted) return
+  patch('tasks', id, { deleted: false })
+  for (const t of Object.values(data.tasks)) if (t.deleted && t.parent_id === id) patch('tasks', t.id, { deleted: false })
+  for (const b of Object.values(data.blocks)) if (b.deleted && b.task_id === id) patch('blocks', b.id, { deleted: false })
+}
+
+export function restoreNote(id: string): void {
+  const { data, patch } = useStore.getState()
+  if (data.notes[id]?.deleted) patch('notes', id, { deleted: false })
+}
+
 export function deleteArea(id: string): void {
   const { data, remove, patch, settings, setSettings } = useStore.getState()
   remove('areas', id)

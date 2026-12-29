@@ -229,6 +229,13 @@ Notes: links to tasks and projects, turn a line into a task; checklists and
 pinning. Capture: paste a list; add from an iOS Shortcut. Safety: trash with
 restore; import from Reminders or Todoist; shortcut cheat sheet; accent colour.
 
+### Built 2026-12-29
+
+Planned list grouped by time slot; habits with a length and a time slot on the
+timeline; habits with a daily number; swipe actions on the phone; workload
+check with a day-length setting; weekly review (including study time by topic);
+recently deleted with restore.
+
 ### Study mode for a medical student (built 2026-12-28)
 
 Second user is in medical school. Taken from the planner of the owner's

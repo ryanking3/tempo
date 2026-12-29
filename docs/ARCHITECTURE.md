@@ -116,6 +116,23 @@ the `add…` action, and backfill old cached rows in `load()` (see `spent_min`).
 - A push that fails because a column does not exist yet (PGRST204) is treated
   like a missing table: the rows stay queued until the migration is applied.
 
+### Smaller features added 2026-12-29
+
+- **Planned list** (`splitByTime`): tasks with a block come first in time order
+  with their slot; the rest sit under "No time yet" in manual order.
+- **Workload check** (`dayLoad`, `settings.capacityMin`): a day's open tasks
+  (block length, else estimate) plus non-task blocks; over the day length shows
+  an amber chip. 0 turns it off.
+- **Swipe** (`swipe.ts`, `TaskRow`): touch only. Right completes, left moves to
+  tomorrow, both with Undo. A press-and-hold drag takes priority.
+- **Weekly review** (`week.ts`, `WeekReview.tsx`): opened from the week view.
+  Tasks finished in the week by area with focus time, habits against their
+  weekly target, study sessions by topic (study mode), and leftovers that can
+  be moved to next Monday.
+- **Recently deleted** (`trash.ts`, Settings): soft-deleted tasks and notes
+  from the last 30 days, with Restore (`restoreTask` also restores subtasks and
+  blocks). Study sessions removed by re-planning are not listed.
+
 ### Study mode (`study.ts`, `ExamsView.tsx`)
 
 Off by default; `settings.studyMode` (per device) turns it on. Built for a
