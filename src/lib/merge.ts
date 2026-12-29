@@ -30,6 +30,9 @@ export function advanceCursor(prev: string | null, rows: Base[]): string | null 
   return best
 }
 
-/** PostgREST and Postgres codes for "no such table" (a migration not applied yet). */
+/**
+ * PostgREST and Postgres codes for "no such table" or "no such column": a
+ * migration not applied yet. The table's rows stay queued until it is.
+ */
 export const isMissingTable = (error: { code?: string } | null): boolean =>
-  error?.code === 'PGRST205' || error?.code === '42P01'
+  error?.code === 'PGRST205' || error?.code === '42P01' || error?.code === 'PGRST204'

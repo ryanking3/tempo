@@ -28,7 +28,7 @@ It runs in two modes, chosen by environment variables at build time:
   different GitHub account from the repo owner's, but pushes to `main` do
   redeploy on their own (a Vercel status appears on the commit).
 - **Backend:** Supabase project ref `iqusohiqaikhvfwgjykm`. Migrations 0001 to
-  0003 are applied; 0004 (study mode) applies on the push that carries it. Supabase's GitHub integration applies new files in
+  0004 are applied; 0005 (habit time slots and daily numbers) applies on the push that carries it. Supabase's GitHub integration applies new files in
   `supabase/migrations/` within about a minute of a push to `main` (seen on
   2026-12-27 and 2026-12-28), even though its dashboard card says no repository
   is connected. After pushing a migration, confirm the table exists. Sign-ups are off; accounts are created in the dashboard.

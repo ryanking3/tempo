@@ -104,6 +104,18 @@ the `add…` action, and backfill old cached rows in `load()` (see `spent_min`).
 
 ## Features
 
+### Habits on the timeline, and habits with a number
+
+- A habit has an optional `duration_min`. A block with `habit_id` set is that
+  habit given a time on one day (`blockHabit`, `scheduleHabit`): from the clock
+  on its row, or by dragging the row onto the timeline. It is per day, not a
+  repeating slot. Ticking the block ticks the habit for the block's date.
+- A habit with `target_count` is done on a day only when that day's check has
+  `count` at or above it (`setCount`, `checkedDates`, `doneOn`). Ticking it
+  logs the whole number; a plain habit has `count` null.
+- A push that fails because a column does not exist yet (PGRST204) is treated
+  like a missing table: the rows stay queued until the migration is applied.
+
 ### Study mode (`study.ts`, `ExamsView.tsx`)
 
 Off by default; `settings.studyMode` (per device) turns it on. Built for a

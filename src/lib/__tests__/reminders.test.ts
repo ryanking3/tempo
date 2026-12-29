@@ -9,6 +9,7 @@ const block = (id: string, start_min: number, extra: Partial<Block> = {}): Block
   start_min,
   duration_min: 30,
   task_id: null,
+  habit_id: null,
   label: 'Lunch',
   deleted: false,
   updated_at: '',
@@ -44,6 +45,13 @@ describe('dueReminders: blocks', () => {
       { key: `${DATE}:block:b:600`, title: 'Lunch', body: 'Starts at 10:00 (in 3 min)' },
     ])
     expect(due(600, [block('b', 600)])[0].body).toBe('Starting now')
+  })
+
+  it('uses the habit name, and skips a habit that is gone', () => {
+    const b = block('b', 600, { habit_id: 'h', label: '' })
+    const habit = { id: 'h', name: 'Gym', deleted: false } as never
+    expect(due(598, [b], { habits: { h: habit } })[0].title).toBe('Gym')
+    expect(due(598, [b], { habits: {} })).toEqual([])
   })
 
   it('uses the task title, and skips finished or deleted tasks', () => {

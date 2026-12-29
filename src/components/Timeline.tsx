@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { formatShortDate, formatTime, parseISODate } from '../lib/dates'
 import { partitionDay } from '../lib/day'
 import { assignColumns, clampStart, DAY, snap, SNAP } from '../lib/layout'
-import { addTask, blockTask, live, moveTaskToDay, toggleTask, useStore } from '../lib/store'
+import { doneOn } from '../lib/habits'
+import { addTask, blockHabit, blockTask, live, moveTaskToDay, toggleCheck, toggleTask, useStore } from '../lib/store'
 import type { Block, Task } from '../lib/types'
-import { useNowMinutes, useTasks, useToday, useUi, type BlockDraft } from '../lib/ui'
+import { HABIT_DRAG_TYPE, useNowMinutes, useTasks, useToday, useUi, type BlockDraft } from '../lib/ui'
 import { completeTask } from '../lib/complete'
 import { BlockEditor } from './BlockEditor'
 import { Icon } from './Icon'
@@ -17,6 +18,9 @@ const GUTTER = 44
 /** Narrowest a day column gets in the week; past that the days scroll sideways. */
 const MIN_COL = 124
 const px = (min: number) => (min / 60) * HOUR_H
+/** Colour of a habit's block. */
+const HABIT_COLOR = '#10b981'
+const droppable = (types: readonly string[]) => types.includes(TASK_DRAG_TYPE) || types.includes(HABIT_DRAG_TYPE)
 
 interface Drag {
   id: string
@@ -69,6 +73,8 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
   const blocksTable = useStore((s) => s.data.blocks)
   const tasks = useStore((s) => s.data.tasks)
   const areas = useStore((s) => s.data.areas)
+  const habits = useStore((s) => s.data.habits)
+  const checks = useStore((s) => s.data.checks)
   const areaFilter = useStore((s) => s.settings.areaFilter)
   const patch = useStore((s) => s.patch)
   const setDate = useUi((s) => s.setDate)
@@ -114,13 +120,23 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
   const blocks = useMemo(
     () =>
       live(blocksTable).filter(
-        // A block whose task was deleted elsewhere is hidden rather than shown blank.
-        (b) => dates.includes(b.date) && (!b.task_id || (tasks[b.task_id] && !tasks[b.task_id].deleted)),
+        // A block whose task or habit was deleted elsewhere is hidden rather than shown blank.
+        (b) =>
+          dates.includes(b.date) &&
+          (!b.task_id || (tasks[b.task_id] && !tasks[b.task_id].deleted)) &&
+          (!b.habit_id || (habits[b.habit_id] && !habits[b.habit_id].deleted)),
       ),
     // `key` stands in for `dates`, which is a new array on every render.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [blocksTable, tasks, key],
+    [blocksTable, tasks, habits, key],
   )
+  /** `date:habit` for each habit done on a day shown. */
+  const habitsDone = useMemo(() => {
+    const all = Object.values(habits)
+    const live_ = live(checks)
+    return new Set(dates.flatMap((d) => [...doneOn(live_, all, d)].map((id) => `${d}:${id}`)))
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [checks, habits, key])
 
   const shown = useMemo(
     () =>
@@ -349,7 +365,7 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
           setEditing({ date: at.date, start_min: clampStart(Math.floor(at.min / 30) * 30, 30), duration_min: 30 })
         }}
         onDragOver={(e) => {
-          if (!e.dataTransfer.types.includes(TASK_DRAG_TYPE)) return
+          if (!droppable(e.dataTransfer.types)) return
           e.preventDefault()
           e.dataTransfer.dropEffect = 'move'
           const at = pointAt(e.clientX, e.clientY)
@@ -358,10 +374,15 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
         onDragLeave={() => setDropAt(null)}
         onDrop={(e) => {
           const id = e.dataTransfer.getData(TASK_DRAG_TYPE)
+          const habitId = e.dataTransfer.getData(HABIT_DRAG_TYPE)
           setDropAt(null)
-          if (!id) return
+          if (!id && !habitId) return
           e.preventDefault()
           const at = pointAt(e.clientX, e.clientY)
+          if (habitId) {
+            blockHabit(habitId, at.date, clampStart(snap(at.min), 30))
+            return
+          }
           // Dropped on another day: the task and any block it had move there first.
           moveTaskToDay(id, at.date)
           blockTask(id, at.date, clampStart(snap(at.min), 30))
@@ -434,8 +455,11 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
 
           {shown.map((b) => {
             const task = b.task_id ? tasks[b.task_id] : undefined
+            const habit = b.habit_id ? habits[b.habit_id] : undefined
             const area = task?.area_id ? areas[task.area_id] : undefined
-            const color = area?.color ?? '#71717a'
+            const color = habit ? HABIT_COLOR : (area?.color ?? '#71717a')
+            const done = habit ? habitsDone.has(`${b.date}:${habit.id}`) : Boolean(task?.done)
+            const name = task?.title ?? habit?.name
             const { col, cols } = placement[b.id] ?? { col: 0, cols: 1 }
             // Under an hour there is room for one line only: title and time side by side.
             const short = b.duration_min < 60
@@ -445,7 +469,7 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
                 data-testid="block"
                 className={`pointer-events-auto absolute cursor-grab touch-none overflow-hidden rounded-md border-l-4 px-2 text-xs select-none ${
                   drag?.id === b.id ? 'z-20 shadow-lg' : 'z-10'
-                } ${task?.done ? 'opacity-50' : ''}`}
+                } ${done ? 'opacity-50' : ''}`}
                 style={{
                   top: px(b.start_min) + 1,
                   height: Math.max(px(b.duration_min) - 2, 16),
@@ -460,27 +484,29 @@ export function Timeline({ dates, active = true }: { dates: string[]; active?: b
                 onPointerCancel={() => setDrag(null)}
               >
                 <div className={`flex gap-1.5 ${short ? 'h-full items-center' : 'items-start pt-1'}`}>
-                  {task && b.duration_min >= 30 && (
+                  {(task || habit) && b.duration_min >= 30 && (
                     <button
                       role="checkbox"
-                      aria-checked={task.done}
-                      aria-label={task.done ? `Reopen ${task.title}` : `Complete ${task.title}`}
-                      className={`flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border-[1.5px] ${
-                        task.done ? 'text-white' : 'text-transparent'
-                      }`}
-                      style={{ borderColor: color, background: task.done ? color : undefined }}
+                      aria-checked={done}
+                      aria-label={habit ? habit.name : done ? `Reopen ${name}` : `Complete ${name}`}
+                      // A habit keeps the square tick it has in the list.
+                      className={`flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center border-[1.5px] ${
+                        habit ? 'rounded' : 'rounded-full'
+                      } ${done ? 'text-white' : 'text-transparent'}`}
+                      style={{ borderColor: color, background: done ? color : undefined }}
                       // Not a drag: keep the press from starting one.
                       onPointerDown={(e) => e.stopPropagation()}
-                      onClick={() =>
-                        task.done ? toggleTask(task.id) : completeTask(task.id)
-                      }
+                      onClick={() => {
+                        if (habit) toggleCheck(habit.id, b.date)
+                        else if (task) (task.done ? toggleTask : completeTask)(task.id)
+                      }}
                     >
                       <Icon name="check" size={10} />
                     </button>
                   )}
                   <div className={`min-w-0 flex-1 ${short && !week ? 'flex items-center gap-2' : ''}`}>
-                    <div className={`truncate font-medium ${task?.done ? 'line-through' : ''}`}>
-                      {task?.title ?? (b.label || 'Block')}
+                    <div className={`truncate font-medium ${done ? 'line-through' : ''}`}>
+                      {name ?? (b.label || 'Block')}
                     </div>
                     {/* In the week a short block has room for its title only; the hour lines give the time. */}
                     {(!week || !short) && (

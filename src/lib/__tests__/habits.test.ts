@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkedDates, dailyStreak, streak, weekCount, weeklyStreak, weekStart } from '../habits'
+import { checkedDates, countOn, dailyStreak, doneOn, streak, weekCount, weeklyStreak, weekStart } from '../habits'
 import type { Check, Habit } from '../types'
 
 // 2026-12-27 is a Sunday; its week starts Monday 2026-12-21.
@@ -10,6 +10,7 @@ const check = (habit_id: string, date: string, deleted = false): Check => ({
   habit_id,
   date,
   deleted,
+  count: null,
   updated_at: '',
 })
 const habit = (target_per_week: number): Habit => ({
@@ -17,6 +18,8 @@ const habit = (target_per_week: number): Habit => ({
   name: 'Run',
   routine_id: null,
   target_per_week,
+  duration_min: null,
+  target_count: null,
   sort: 0,
   archived: false,
   deleted: false,
@@ -73,5 +76,28 @@ describe('streak / weekCount', () => {
     expect(streak(habit(7), dates, TODAY)).toEqual({ count: 2, unit: 'd' })
     expect(streak(habit(3), dates, TODAY)).toEqual({ count: 1, unit: 'w' })
     expect(weekCount(dates, TODAY)).toBe(4)
+  })
+})
+
+describe('habits with a daily number', () => {
+  const counted = (date: string, count: number | null): Check => ({ ...check('h', date), id: `${date}-${count}`, count })
+  const checks = [counted('2026-12-26', 40), counted('2026-12-27', 12), counted('2026-12-27', 25), counted('2026-12-25', null)]
+
+  it('counts a day only when the number was reached', () => {
+    expect([...checkedDates(checks, 'h', 40)]).toEqual(['2026-12-26'])
+    // Without a number every tick counts.
+    expect(checkedDates(checks, 'h').size).toBe(3)
+  })
+
+  it('reads the highest number logged for a day', () => {
+    expect(countOn(checks, 'h', '2026-12-27')).toBe(25)
+    expect(countOn(checks, 'h', '2026-12-20')).toBe(0)
+  })
+
+  it('lists the habits done on a day', () => {
+    const habits = [{ id: 'h', target_count: 40 }, { id: 'plain', target_count: null }]
+    const all = [...checks, check('plain', '2026-12-27'), check('gone', '2026-12-27')]
+    expect([...doneOn(all, habits, '2026-12-27')]).toEqual(['plain'])
+    expect([...doneOn(all, habits, '2026-12-26')]).toEqual(['h'])
   })
 })

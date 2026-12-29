@@ -96,6 +96,12 @@ function load(): Persisted {
     const d = defaults()
     // Rows saved before a column existed get its default.
     for (const t of Object.values(p.data?.tasks ?? {})) t.spent_min ??= 0
+    for (const b of Object.values(p.data?.blocks ?? {})) b.habit_id ??= null
+    for (const c of Object.values(p.data?.checks ?? {})) c.count ??= null
+    for (const h of Object.values(p.data?.habits ?? {})) {
+      h.duration_min ??= null
+      h.target_count ??= null
+    }
     return {
       data: { ...d.data, ...p.data },
       dirty: p.dirty ?? [],
@@ -212,8 +218,10 @@ export function addTask(fields: Partial<Task> & { title: string }): Task {
   return task
 }
 
-export function addBlock(fields: Omit<Block, 'id' | 'updated_at' | 'deleted'>): Block {
-  const block: Block = { ...base(), ...fields }
+export function addBlock(
+  fields: Omit<Block, 'id' | 'updated_at' | 'deleted' | 'habit_id'> & { habit_id?: string | null },
+): Block {
+  const block: Block = { ...base(), habit_id: null, ...fields }
   useStore.getState().put('blocks', block)
   return block
 }
@@ -358,7 +366,16 @@ export function addRoutine(name: string): Routine {
 }
 
 export function addHabit(name: string, routine_id: string | null = null, target_per_week = 7): Habit {
-  const habit: Habit = { ...base(), name, routine_id, target_per_week, sort: Date.now(), archived: false }
+  const habit: Habit = {
+    ...base(),
+    name,
+    routine_id,
+    target_per_week,
+    duration_min: null,
+    target_count: null,
+    sort: Date.now(),
+    archived: false,
+  }
   useStore.getState().put('habits', habit)
   return habit
 }
@@ -371,15 +388,55 @@ export function toggleCheck(habit_id: string, date: string): void {
     // Two devices can each have created a row for the same day; clear them all.
     for (const c of existing) remove('checks', c.id)
   } else {
-    const check: Check = { ...base(), habit_id, date }
+    // A habit with a daily number is ticked by logging the whole number.
+    const check: Check = { ...base(), habit_id, date, count: data.habits[habit_id]?.target_count ?? null }
     put('checks', check)
   }
+}
+
+/** Logs how far a habit with a daily number got on a day. Zero clears it. */
+export function setCount(habit_id: string, date: string, count: number): void {
+  const { data, put, patch, remove } = useStore.getState()
+  const [first, ...extra] = live(data.checks).filter((c) => c.habit_id === habit_id && c.date === date)
+  for (const c of extra) remove('checks', c.id)
+  const n = Math.max(0, Math.round(count))
+  if (!n) {
+    if (first) remove('checks', first.id)
+  } else if (first) {
+    patch('checks', first.id, { count: n })
+  } else {
+    put('checks', { ...base(), habit_id, date, count: n })
+  }
+}
+
+/** Length a habit's block starts with. */
+export const habitMinutes = (h: Pick<Habit, 'duration_min'> | undefined): number => h?.duration_min ?? 30
+
+/**
+ * Gives a habit a time on a day, in the next free slot unless a start is
+ * given. A habit already on that day is moved rather than added twice.
+ */
+export function blockHabit(habitId: string, date: string, startMin?: number): Block | null {
+  const { data, patch } = useStore.getState()
+  const habit = data.habits[habitId]
+  if (!habit || habit.deleted) return null
+  const duration = habitMinutes(habit)
+  const dayBlocks = live(data.blocks).filter((b) => b.date === date)
+  const existing = dayBlocks.find((b) => b.habit_id === habitId)
+  if (existing) {
+    if (startMin !== undefined) patch('blocks', existing.id, { start_min: startMin })
+    return existing
+  }
+  const from = date === todayISO() ? nowMinutes() : 9 * 60
+  const start = startMin ?? nextFreeSlot(dayBlocks, from, duration)
+  return addBlock({ date, start_min: start, duration_min: duration, task_id: null, habit_id: habitId, label: '' })
 }
 
 export function deleteHabit(id: string): void {
   const { data, remove } = useStore.getState()
   remove('habits', id)
   for (const c of live(data.checks)) if (c.habit_id === id) remove('checks', c.id)
+  for (const b of live(data.blocks)) if (b.habit_id === id) remove('blocks', b.id)
 }
 
 export function deleteRoutine(id: string): void {

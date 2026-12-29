@@ -6,9 +6,11 @@ import {
   addHabit,
   addRoutine,
   addTask,
+  blockHabit,
   blockTask,
   capture,
   deleteArea,
+  deleteHabit,
   deleteRoutine,
   deleteTask,
   dirtyKey,
@@ -16,6 +18,7 @@ import {
   logFocus,
   moveTaskToDay,
   reorderTask,
+  setCount,
   toggleCheck,
   toggleTask,
   useStore,
@@ -224,5 +227,58 @@ describe('moveTaskToDay', () => {
     useStore.setState({ dirty: [] })
     moveTaskToDay(t.id, '2026-12-28')
     expect(state().dirty).toEqual([])
+  })
+})
+
+describe('habits on the timeline', () => {
+  it('gives a habit a block of its own length, and moves it rather than adding a second', () => {
+    const gym = addHabit('Gym', null, 3)
+    state().patch('habits', gym.id, { duration_min: 60 })
+    const b = blockHabit(gym.id, TODAY, 19 * 60)!
+    expect(b).toMatchObject({ date: TODAY, start_min: 1140, duration_min: 60, habit_id: gym.id, task_id: null })
+    expect(blockHabit(gym.id, TODAY, 18 * 60)!.id).toBe(b.id)
+    expect(blocks()).toHaveLength(1)
+    expect(blocks()[0].start_min).toBe(1080)
+    // Another day gets its own block.
+    blockHabit(gym.id, '2026-12-29', 7 * 60)
+    expect(blocks()).toHaveLength(2)
+  })
+
+  it('uses half an hour for a habit with no length, in a free slot', () => {
+    const h = addHabit('Read')
+    addBlock({ date: '2026-12-30', start_min: 9 * 60, duration_min: 60, task_id: null, label: 'Busy' })
+    expect(blockHabit(h.id, '2026-12-30')).toMatchObject({ start_min: 600, duration_min: 30 })
+  })
+
+  it('deleting a habit removes its blocks', () => {
+    const h = addHabit('Read')
+    blockHabit(h.id, TODAY, 600)
+    deleteHabit(h.id)
+    expect(blocks()).toEqual([])
+    expect(blockHabit(h.id, TODAY)).toBeNull()
+  })
+})
+
+describe('setCount', () => {
+  const checks = () => live(state().data.checks)
+
+  it('logs, changes and clears the number for a day', () => {
+    const h = addHabit('Questions')
+    state().patch('habits', h.id, { target_count: 40 })
+    setCount(h.id, TODAY, 12)
+    setCount(h.id, TODAY, 30)
+    expect(checks()).toHaveLength(1)
+    expect(checks()[0]).toMatchObject({ habit_id: h.id, date: TODAY, count: 30 })
+    setCount(h.id, TODAY, 0)
+    expect(checks()).toEqual([])
+  })
+
+  it('ticking a habit with a number logs the whole number', () => {
+    const h = addHabit('Questions')
+    state().patch('habits', h.id, { target_count: 40 })
+    toggleCheck(h.id, TODAY)
+    expect(checks()[0].count).toBe(40)
+    toggleCheck(h.id, TODAY)
+    expect(checks()).toEqual([])
   })
 })

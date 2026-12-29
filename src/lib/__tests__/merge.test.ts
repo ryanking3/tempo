@@ -54,6 +54,8 @@ describe('isMissingTable', () => {
   it.each([
     [{ code: 'PGRST205' }, true],
     [{ code: '42P01' }, true],
+    // A column from a migration not applied yet.
+    [{ code: 'PGRST204' }, true],
     [{ code: '42501' }, false],
     [{}, false],
     [null, false],

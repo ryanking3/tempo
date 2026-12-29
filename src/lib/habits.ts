@@ -3,11 +3,34 @@ import { addDays, weekStart } from './dates'
 export { weekStart }
 import type { Check, Habit } from './types'
 
-/** Days a habit was ticked. Duplicate rows for one day count once. */
-export function checkedDates(checks: Check[], habitId: string): Set<string> {
+/** Whether a check counts as done: any tick, or the daily number reached. */
+const reached = (c: Check, target: number | null | undefined): boolean => !target || (c.count ?? 0) >= target
+
+/**
+ * Days a habit was done. Duplicate rows for one day count once. A habit with a
+ * daily number (`target`) is done only on days the number was reached.
+ */
+export function checkedDates(checks: Check[], habitId: string, target?: number | null): Set<string> {
   const out = new Set<string>()
-  for (const c of checks) if (!c.deleted && c.habit_id === habitId) out.add(c.date)
+  for (const c of checks) if (!c.deleted && c.habit_id === habitId && reached(c, target)) out.add(c.date)
   return out
+}
+
+/** Ids of the habits done on a day. */
+export function doneOn(checks: Check[], habits: Pick<Habit, 'id' | 'target_count'>[], date: string): Set<string> {
+  const targets = new Map(habits.map((h) => [h.id, h.target_count]))
+  const out = new Set<string>()
+  for (const c of checks) {
+    if (!c.deleted && c.date === date && targets.has(c.habit_id) && reached(c, targets.get(c.habit_id))) out.add(c.habit_id)
+  }
+  return out
+}
+
+/** The number logged for a habit on a day (the highest, if two devices each made a row). */
+export function countOn(checks: Check[], habitId: string, date: string): number {
+  let n = 0
+  for (const c of checks) if (!c.deleted && c.habit_id === habitId && c.date === date) n = Math.max(n, c.count ?? 0)
+  return n
 }
 
 /** Consecutive days ending today, or yesterday when today is not ticked yet. */

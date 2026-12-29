@@ -52,6 +52,8 @@ export interface Block extends Base {
   start_min: number
   duration_min: number
   task_id: string | null
+  /** Set when the block is a habit given a time on this day. */
+  habit_id: string | null
   label: string
 }
 
@@ -68,6 +70,10 @@ export interface Habit extends Base {
   routine_id: string | null
   /** Days per week to count as on track; 7 means every day. */
   target_per_week: number
+  /** How long it takes, used when it is put on the timeline. */
+  duration_min: number | null
+  /** A number to reach each day (questions, cards, pages); null for a plain tick. */
+  target_count: number | null
   sort: number
   archived: boolean
 }
@@ -76,6 +82,8 @@ export interface Habit extends Base {
 export interface Check extends Base {
   habit_id: string
   date: string
+  /** How far a habit with a daily number got; null for a plain tick. */
+  count: number | null
 }
 
 /** Free text, separate from tasks. Its first line is shown as the title. */

@@ -31,6 +31,7 @@ export function useReminders(): void {
       const due = dueReminders({
         blocks: live(data.blocks),
         tasks: data.tasks,
+        habits: data.habits,
         date,
         nowMin: nowMinutes(),
         leadMin: settings.leadMin,

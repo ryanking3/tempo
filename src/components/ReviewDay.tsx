@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { addDays, formatDay, formatDuration } from '../lib/dates'
 import { partitionDay } from '../lib/day'
+import { doneOn } from '../lib/habits'
 import { logEntries } from '../lib/notes'
 import { live, logLearning, logNote, toggleCheck, toggleTask, useStore } from '../lib/store'
 import { useTasks, useToday, useUi } from '../lib/ui'
@@ -73,11 +74,8 @@ export function ReviewDay({ onClose }: { onClose: () => void }) {
 
   const { planned, overdue, done } = useMemo(() => partitionDay(tasks, date, today), [tasks, date, today])
   const left = useMemo(() => [...overdue, ...planned], [overdue, planned])
-  const ticked = useMemo(
-    () => new Set(live(checks).filter((c) => c.date === date).map((c) => c.habit_id)),
-    [checks, date],
-  )
   const habits = useMemo(() => live(habitsTable).filter((h) => !h.archived), [habitsTable])
+  const ticked = useMemo(() => doneOn(live(checks), habits, date), [checks, habits, date])
   const missed = habits.filter((h) => !ticked.has(h.id))
   const focused = done.reduce((sum, t) => sum + (t.spent_min ?? 0), 0)
   const next = addDays(date, 1)

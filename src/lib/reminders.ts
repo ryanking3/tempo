@@ -1,5 +1,5 @@
 import { formatTime } from './dates'
-import type { Block, Task } from './types'
+import type { Block, Habit, Task } from './types'
 
 export interface Reminder {
   /** Stable per day, so each reminder fires once. */
@@ -11,6 +11,8 @@ export interface Reminder {
 interface Input {
   blocks: Block[]
   tasks: Record<string, Task>
+  /** For the names of habits that have a time block. */
+  habits?: Record<string, Habit>
   date: string
   nowMin: number
   leadMin: number
@@ -34,7 +36,9 @@ export function dueReminders(i: Input): Reminder[] {
     // The start time is part of the key, so a block that is moved reminds again.
     const key = `${i.date}:block:${b.id}:${b.start_min}`
     if (i.fired.has(key)) continue
-    const name = task?.title ?? (b.label || 'Time block')
+    const habit = b.habit_id ? i.habits?.[b.habit_id] : undefined
+    if (b.habit_id && (!habit || habit.deleted)) continue
+    const name = task?.title ?? habit?.name ?? (b.label || 'Time block')
     const mins = b.start_min - i.nowMin
     out.push({ key, title: name, body: mins > 0 ? `Starts at ${formatTime(b.start_min)} (in ${mins} min)` : 'Starting now' })
   }

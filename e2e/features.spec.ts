@@ -349,3 +349,65 @@ test('a task is renamed in place by clicking its title', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(titles(page)).toHaveText(['Buy milk'])
 })
+
+test('a habit with a length gets a time slot and is ticked from the timeline', async ({ page }) => {
+  await nav(page, 'Habits')
+  await page.getByLabel('New habit…').fill('Gym')
+  await page.getByLabel('New habit…').press('Enter')
+  await page.getByLabel('Length of Gym').selectOption('60')
+
+  await nav(page, 'Today')
+  await page.getByRole('button', { name: 'Give Gym a time' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Gym')
+  await dialog.getByLabel('Start').fill('19:00')
+  await expect(dialog.getByTestId('block-range')).toHaveText('19:00 to 20:00')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  const block = page.getByTestId('block')
+  await expect(block).toContainText('Gym')
+  await expect(block).toContainText('19:00–20:00')
+  await expect(page.getByTestId('habit-row')).toContainText('19:00–20:00')
+
+  // Ticking it on the timeline ticks the habit.
+  await block.getByRole('checkbox', { name: 'Gym' }).click()
+  await expect(page.getByText('Habits · 1/1')).toBeVisible()
+
+  // The slot chip reopens the same block; removing it leaves the habit ticked.
+  await page.getByRole('button', { name: 'Change the time of Gym' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByTestId('block')).toHaveCount(0)
+  await expect(page.getByText('Habits · 1/1')).toBeVisible()
+})
+
+test('a habit dragged onto the schedule lands at that time', async ({ page }) => {
+  await nav(page, 'Habits')
+  await page.getByLabel('New habit…').fill('Stretch')
+  await page.getByLabel('New habit…').press('Enter')
+  await nav(page, 'Today')
+  const timeline = page.getByTestId('timeline')
+  await timeline.evaluate((el) => el.scrollTo({ top: 0 }))
+  await page.getByTestId('habit-row').dragTo(timeline, { targetPosition: { x: 200, y: 52 * 2 + 4 } })
+  await expect(page.getByTestId('block')).toContainText('Stretch')
+  await expect(page.getByTestId('block')).toContainText('02:00–02:30')
+})
+
+test('a habit with a daily number is done when the number is reached', async ({ page }) => {
+  await nav(page, 'Habits')
+  await page.getByLabel('New habit…').fill('Questions')
+  await page.getByLabel('New habit…').press('Enter')
+  await page.getByLabel('Daily number for Questions').fill('40')
+
+  await nav(page, 'Today')
+  const count = page.getByLabel('Questions count')
+  await count.fill('25')
+  await expect(page.getByText('Habits · 0/1')).toBeVisible()
+  await expect(page.getByTestId('habit-row')).toContainText('/ 40')
+  await count.fill('40')
+  await expect(page.getByText('Habits · 1/1')).toBeVisible()
+  // Unticking clears the number; ticking logs the whole of it.
+  await page.getByRole('checkbox', { name: 'Questions', exact: true }).click()
+  await expect(count).toHaveValue('')
+  await page.getByRole('checkbox', { name: 'Questions', exact: true }).click()
+  await expect(count).toHaveValue('40')
+})

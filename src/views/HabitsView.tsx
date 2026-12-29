@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { addDays } from '../lib/dates'
+import { addDays, formatDuration } from '../lib/dates'
 import { checkedDates, streak, weekStart } from '../lib/habits'
 import { addHabit, addRoutine, deleteHabit, deleteRoutine, live, toggleCheck, useStore } from '../lib/store'
 import type { Habit, Routine } from '../lib/types'
@@ -42,7 +42,7 @@ function HabitCard({ habit }: { habit: Habit }) {
   const checks = useStore((s) => s.data.checks)
   const patch = useStore((s) => s.patch)
   const today = useToday()
-  const dates = useMemo(() => checkedDates(live(checks), habit.id), [checks, habit.id])
+  const dates = useMemo(() => checkedDates(live(checks), habit.id, habit.target_count), [checks, habit.id, habit.target_count])
   const s = streak(habit, dates, today)
   return (
     <div className="card space-y-2 p-2" data-testid="habit-card">
@@ -53,7 +53,7 @@ function HabitCard({ habit }: { habit: Habit }) {
           onChange={(e) => patch('habits', habit.id, { name: e.target.value })}
           aria-label="Habit name"
         />
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <select
             className="input w-auto py-1"
             value={habit.target_per_week}
@@ -67,6 +67,31 @@ function HabitCard({ habit }: { habit: Habit }) {
               </option>
             ))}
           </select>
+          <select
+            className="input w-auto py-1"
+            value={habit.duration_min ?? ''}
+            onChange={(e) => patch('habits', habit.id, { duration_min: Number(e.target.value) || null })}
+            aria-label={`Length of ${habit.name}`}
+            title="How long it takes, for when you give it a time on a day"
+          >
+            <option value="">No length</option>
+            {[15, 30, 45, 60, 90, 120].map((m) => (
+              <option key={m} value={m}>
+                {formatDuration(m)}
+              </option>
+            ))}
+          </select>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            className="input w-20 py-1"
+            value={habit.target_count ?? ''}
+            placeholder="Count"
+            onChange={(e) => patch('habits', habit.id, { target_count: Math.max(0, Math.round(Number(e.target.value))) || null })}
+            aria-label={`Daily number for ${habit.name}`}
+            title="A number to reach each day, such as 40 questions. Leave empty for a simple tick."
+          />
           <span className="chip py-1" data-testid="streak" title="Current streak">
             <Icon name="flame" size={12} className="text-orange-500" />
             {s.count}

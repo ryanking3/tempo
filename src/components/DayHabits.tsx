@@ -1,18 +1,34 @@
 import { useMemo } from 'react'
-import { checkedDates, streak, weekCount } from '../lib/habits'
-import { live, toggleCheck, useStore } from '../lib/store'
+import { formatTime } from '../lib/dates'
+import { checkedDates, countOn, doneOn, streak, weekCount } from '../lib/habits'
+import { live, setCount, toggleCheck, useStore } from '../lib/store'
 import type { Habit } from '../lib/types'
-import { useToday } from '../lib/ui'
+import { HABIT_DRAG_TYPE, scheduleHabit, useToday } from '../lib/ui'
 import { Icon } from './Icon'
 
 function HabitRow({ habit, date, showStreak }: { habit: Habit; date: string; showStreak: boolean }) {
   const checks = useStore((s) => s.data.checks)
+  const blocks = useStore((s) => s.data.blocks)
   const today = useToday()
-  const dates = useMemo(() => checkedDates(live(checks), habit.id), [checks, habit.id])
+  const dates = useMemo(() => checkedDates(live(checks), habit.id, habit.target_count), [checks, habit.id, habit.target_count])
+  const count = useMemo(() => countOn(live(checks), habit.id, date), [checks, habit.id, date])
+  const slot = useMemo(
+    () => live(blocks).find((b) => b.habit_id === habit.id && b.date === date),
+    [blocks, habit.id, date],
+  )
   const done = dates.has(date)
   const s = streak(habit, dates, today)
   return (
-    <div className="flex items-center gap-3 border-b border-zinc-100 px-3 py-2 last:border-b-0 dark:border-zinc-800" data-testid="habit-row">
+    <div
+      className="flex items-center gap-3 border-b border-zinc-100 px-3 py-2 last:border-b-0 dark:border-zinc-800"
+      data-testid="habit-row"
+      // Drag onto the schedule to give the habit a time today.
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData(HABIT_DRAG_TYPE, habit.id)
+        e.dataTransfer.effectAllowed = 'move'
+      }}
+    >
       <button
         role="checkbox"
         aria-checked={done}
@@ -25,6 +41,21 @@ function HabitRow({ habit, date, showStreak }: { habit: Habit; date: string; sho
         {done && <Icon name="check" size={12} />}
       </button>
       <span className={`min-w-0 flex-1 truncate text-sm ${done ? 'text-zinc-400 line-through' : ''}`}>{habit.name}</span>
+      {habit.target_count && (
+        <label className="flex shrink-0 items-center gap-1 text-xs text-zinc-500 tabular-nums">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            className="input w-14 px-1.5 py-0.5 text-center text-sm"
+            value={count || ''}
+            placeholder="0"
+            aria-label={`${habit.name} count`}
+            onChange={(e) => setCount(habit.id, date, Number(e.target.value) || 0)}
+          />
+          / {habit.target_count}
+        </label>
+      )}
       {showStreak && habit.target_per_week < 7 && (
         <span className="chip">
           {weekCount(dates, today)}/{habit.target_per_week} this week
@@ -36,6 +67,26 @@ function HabitRow({ habit, date, showStreak }: { habit: Habit; date: string; sho
           {s.count}
           {s.unit}
         </span>
+      )}
+      {slot ? (
+        <button
+          className="chip cursor-pointer bg-indigo-50 text-indigo-700 tabular-nums dark:bg-indigo-950 dark:text-indigo-300"
+          onClick={() => scheduleHabit(habit.id, date)}
+          aria-label={`Change the time of ${habit.name}`}
+          title="On the timeline"
+        >
+          <Icon name="clock" size={11} />
+          {formatTime(slot.start_min)}–{formatTime(slot.start_min + slot.duration_min)}
+        </button>
+      ) : (
+        <button
+          className="-my-1 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-indigo-600 dark:hover:bg-zinc-800"
+          onClick={() => scheduleHabit(habit.id, date)}
+          aria-label={`Give ${habit.name} a time`}
+          title="Give it a time"
+        >
+          <Icon name="clock" />
+        </button>
       )}
     </div>
   )
@@ -61,10 +112,7 @@ export function DayHabits({ date }: { date: string }) {
         .sort((a, b) => a.sort - b.sort),
     [routinesTable],
   )
-  const ticked = useMemo(
-    () => new Set(live(checks).filter((c) => c.date === date).map((c) => c.habit_id)),
-    [checks, date],
-  )
+  const ticked = useMemo(() => doneOn(live(checks), habits, date), [checks, habits, date])
   const standalone = habits.filter((h) => !h.routine_id || !routines.some((r) => r.id === h.routine_id))
   if (!habits.length) return null
 

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { formatDay, formatDuration, formatTime } from '../lib/dates'
 import { clampStart } from '../lib/layout'
-import { addBlock, live, toggleTask, useStore } from '../lib/store'
+import { doneOn } from '../lib/habits'
+import { addBlock, live, toggleCheck, toggleTask, useStore } from '../lib/store'
 import { useToday, useUi, type BlockDraft } from '../lib/ui'
 import { Modal } from './Modal'
 
@@ -20,6 +21,8 @@ export function BlockEditor({ draft, onClose }: { draft: BlockDraft; onClose: ()
   const existing = useStore((s) => ('id' in draft ? s.data.blocks[draft.id] : undefined))
   const tasks = useStore((s) => s.data.tasks)
   const blocks = useStore((s) => s.data.blocks)
+  const habits = useStore((s) => s.data.habits)
+  const checks = useStore((s) => s.data.checks)
   const patch = useStore((s) => s.patch)
   const remove = useStore((s) => s.remove)
   const editTask = useUi((s) => s.editTask)
@@ -31,6 +34,8 @@ export function BlockEditor({ draft, onClose }: { draft: BlockDraft; onClose: ()
   const [duration, setDuration] = useState(initial.duration_min)
   const [taskId, setTaskId] = useState(initial.task_id ?? '')
   const task = taskId ? tasks[taskId] : undefined
+  const habit = initial.habit_id ? habits[initial.habit_id] : undefined
+  const habitDone = habit ? doneOn(live(checks), [habit], initial.date).has(habit.id) : false
 
   /** Tasks for this day that have no time yet, offered when adding a block. */
   const candidates = useMemo(() => {
@@ -62,8 +67,9 @@ export function BlockEditor({ draft, onClose }: { draft: BlockDraft; onClose: ()
         date: initial.date,
         start_min: startMin,
         duration_min: duration,
-        task_id: task?.id ?? null,
-        label: task ? '' : label.trim(),
+        task_id: habit ? null : (task?.id ?? null),
+        habit_id: habit?.id ?? null,
+        label: task || habit ? '' : label.trim(),
       })
     }
     onClose()
@@ -103,7 +109,16 @@ export function BlockEditor({ draft, onClose }: { draft: BlockDraft; onClose: ()
           save()
         }}
       >
-        {existing && task ? (
+        {habit ? (
+          <div className="flex items-center gap-2">
+            <span className={`flex-1 text-sm font-medium ${habitDone ? 'line-through' : ''}`}>{habit.name}</span>
+            {existing && (
+              <button type="button" className="btn" onClick={() => toggleCheck(habit.id, initial.date)}>
+                {habitDone ? 'Untick' : 'Tick'}
+              </button>
+            )}
+          </div>
+        ) : existing && task ? (
           <div className="flex items-center gap-2">
             <span className={`flex-1 text-sm font-medium ${task.done ? 'line-through' : ''}`}>{task.title}</span>
             <button type="button" className="btn" onClick={() => toggleTask(task.id)}>

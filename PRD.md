@@ -251,9 +251,9 @@ shift days, one-off shifts, and a sign-off checklist with counts.
 
 Not built, still open:
 
-- Count habits: a daily number to hit (question-bank questions, Anki cards).
-  Needs columns on `habits` and `checks`, so it was left out of the additive
-  first version.
+- Built 2026-12-29, for everyone rather than behind study mode: habits with a
+  daily number (question-bank questions, Anki cards), and habits with a length
+  that can be given a time slot on a day.
 - Study time per subject in a weekly review, from the focus timer.
 - Task templates (e.g. lecture: watch, notes, cards) and rotation timetables.
 - A generic link on a task (a lecture, a question bank).

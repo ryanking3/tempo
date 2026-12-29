@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { nowMinutes, todayISO } from './dates'
 import { nextFreeSlot } from './layout'
-import { live, useStore } from './store'
+import { habitMinutes, live, useStore } from './store'
 import type { Area, Task } from './types'
 
 /** An existing block by id, or where a new one would go (optionally for a task). */
 export type BlockDraft =
   | { id: string }
-  | { date: string; start_min: number; duration_min: number; task_id?: string }
+  | { date: string; start_min: number; duration_min: number; task_id?: string; habit_id?: string }
 
 /** Fields to start a new task with, and optionally the time to block for it. */
 export type NewTask = Partial<Task> & { slot?: { start_min: number; duration_min: number } }
@@ -148,5 +148,24 @@ export function scheduleTask(taskId: string, date: string): void {
     existing
       ? { id: existing.id }
       : { date, start_min: nextFreeSlot(day, from, duration), duration_min: duration, task_id: taskId },
+  )
+}
+
+/** Drag-and-drop type for a habit being dragged onto the timeline. */
+export const HABIT_DRAG_TYPE = 'application/x-tempo-habit'
+
+/** Opens the time picker for a habit on a day, on its block if it has one. */
+export function scheduleHabit(habitId: string, date: string): void {
+  const { data } = useStore.getState()
+  const habit = data.habits[habitId]
+  if (!habit) return
+  const day = live(data.blocks).filter((b) => b.date === date)
+  const existing = day.find((b) => b.habit_id === habitId)
+  const duration = habitMinutes(habit)
+  const from = date === todayISO() ? nowMinutes() : 9 * 60
+  useUi.getState().setScheduling(
+    existing
+      ? { id: existing.id }
+      : { date, start_min: nextFreeSlot(day, from, duration), duration_min: duration, habit_id: habitId },
   )
 }
