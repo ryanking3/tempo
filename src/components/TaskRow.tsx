@@ -1,6 +1,8 @@
-import { useState, type ReactNode } from 'react'
-import { formatDay, formatDuration, formatTime } from '../lib/dates'
-import { toggleTask, useStore } from '../lib/store'
+import { useRef, useState, type ReactNode, type TouchEvent } from 'react'
+import { addDays, formatDay, formatDuration, formatTime } from '../lib/dates'
+import { moveTaskToDay, toggleTask, useStore } from '../lib/store'
+import { swipeAction, swipeAxis, SWIPE_COMMIT } from '../lib/swipe'
+import { undoable } from '../lib/undo'
 import type { Task } from '../lib/types'
 import { jiraHref, useToday, useUi } from '../lib/ui'
 import { completeTask } from '../lib/complete'
@@ -48,9 +50,37 @@ export function TaskRow({ task, hideDate, startMin, endMin, actions, below, hide
   const href = jiraHref(task, jiraBase)
   const overdue = !task.done && task.due_date !== null && task.due_date < today
 
+  // On a phone: swipe right to complete, left to move to tomorrow.
+  const touch = useRef<{ x: number; y: number; axis: 'x' | 'y' | null } | null>(null)
+  const [swipe, setSwipe] = useState(0)
+  const onTouchStart = (e: TouchEvent) => {
+    const typing = (e.target as HTMLElement).closest('input, textarea, select')
+    touch.current = e.touches.length === 1 && !typing ? { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: null } : null
+  }
+  const onTouchMove = (e: TouchEvent) => {
+    const t = touch.current
+    // A press-and-hold drag has taken over once its ghost exists.
+    if (!t || t.axis === 'y' || document.querySelector('[data-drag-ghost]')) return
+    const dx = e.touches[0].clientX - t.x
+    t.axis ??= swipeAxis(dx, e.touches[0].clientY - t.y)
+    if (t.axis === 'x') setSwipe(dx)
+  }
+  const onTouchEnd = () => {
+    const action = touch.current?.axis === 'x' ? swipeAction(swipe, task.done) : null
+    touch.current = null
+    setSwipe(0)
+    if (action === 'complete') {
+      if (task.done) toggleTask(task.id)
+      else completeTask(task.id)
+    } else if (action === 'tomorrow') {
+      undoable(`Moved “${task.title}” to tomorrow`, () => moveTaskToDay(task.id, addDays(today, 1)))
+    }
+  }
+  const swipeTo = swipeAction(swipe, task.done)
+
   return (
     <div
-      className={`group flex items-start gap-2 border-b border-zinc-100 px-3 py-2.5 last:border-b-0 dark:border-zinc-800 ${
+      className={`group relative flex touch-pan-y items-start gap-2 overflow-hidden border-b border-zinc-100 px-3 py-2.5 last:border-b-0 dark:border-zinc-800 ${
         dropSide === 'before' ? 'shadow-[inset_0_2px_0_0_#6366f1]' : dropSide === 'after' ? 'shadow-[inset_0_-2px_0_0_#6366f1]' : ''
       }`}
       onDragOver={(e) => {
@@ -75,7 +105,26 @@ export function TaskRow({ task, hideDate, startMin, endMin, actions, below, hide
         e.dataTransfer.effectAllowed = 'move'
       }}
       data-testid={testId}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={() => {
+        touch.current = null
+        setSwipe(0)
+      }}
     >
+      {swipe !== 0 && (swipe > 0 || !task.done) && (
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute inset-y-0 z-10 flex items-center overflow-hidden text-sm font-medium whitespace-nowrap text-white ${
+            swipe > 0 ? 'left-0 justify-start bg-emerald-600 pl-4' : 'right-0 justify-end bg-indigo-600 pr-4'
+          } ${swipeTo ? '' : 'opacity-70'}`}
+          style={{ width: Math.min(Math.abs(swipe), SWIPE_COMMIT * 2.5) }}
+          data-testid="swipe-hint"
+        >
+          {swipe > 0 ? (task.done ? 'Reopen' : 'Done') : 'Tomorrow'}
+        </div>
+      )}
       {/* The padding makes the tap target 40px while the circle stays 20px. */}
       <button
         role="checkbox"

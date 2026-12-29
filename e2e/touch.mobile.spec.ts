@@ -100,3 +100,28 @@ test('holding empty space on the timeline and dragging draws a block by touch', 
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByTestId('block')).toContainText('Walk')
 })
+
+test('swiping a task right completes it and swiping left moves it to tomorrow', async ({ page }) => {
+  for (const t of ['Swipe done', 'Swipe later']) await capture(page, t)
+  await page.getByLabel('Quick capture').blur()
+  const swipe = async (title: string, dx: number) => {
+    const box = (await page.getByTestId('task-row').filter({ hasText: title }).boundingBox())!
+    const y = box.y + box.height / 2
+    const x = box.x + box.width / 2
+    await touch(page, [[x, y], [x + dx / 3, y], [x + (dx * 2) / 3, y], [x + dx, y]], 0)
+  }
+
+  // A short swipe does nothing.
+  await swipe('Swipe done', 40)
+  await expect(page.getByText('Planned · 2')).toBeVisible()
+
+  await swipe('Swipe done', 150)
+  await expect(page.getByTestId('toast')).toContainText('Completed “Swipe done”')
+  await expect(page.getByText('Done · 1')).toBeVisible()
+
+  await swipe('Swipe later', -150)
+  await expect(page.getByTestId('toast')).toContainText('Moved “Swipe later” to tomorrow')
+  await expect(page.getByText('Planned · 0')).toBeVisible()
+  await page.getByTestId('toast').getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('Planned · 1')).toBeVisible()
+})
