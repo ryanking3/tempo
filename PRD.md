@@ -37,7 +37,7 @@ routines slip because nothing prompts them.
 - **Primary:** me. Software engineer, Mac + iPhone, mixes work and personal tasks.
 - **Secondary:** partner. Own account, own data, nothing shared.
 
-Sign-up is invite-only (allowlisted emails), not open registration.
+Sign-up is open: anyone with the link can make an account (changed 2026-12-30; it was invite-only).
 
 ## 6. Core concepts
 
@@ -131,7 +131,7 @@ Alternatives rejected:
 Cheap if done from the start, painful to retrofit:
 
 - Every table has `user_id`; Row Level Security restricts rows to their owner.
-- Sign-up limited to an email allowlist.
+- Sign-up is open, without email confirmation (2026-12-30).
 - No sharing between accounts.
 
 ## 11. Non-functional requirements
@@ -214,9 +214,9 @@ Not started: P2.
 ### Requested 2026-12-30
 
 - Self-service sign-up: anyone can make their own account from the sign-in
-  screen, with no step for the owner (today accounts are made by hand in the
-  Supabase dashboard and sign-ups are off). Replaces "invite-only" in sections
-  5 and 10 once built.
+  screen, with no step for the owner. Built 2026-12-30: email and password,
+  no confirmation email, plus a "Forgot password?" link. Needs two switches in
+  Supabase (docs/SETUP.md, step 1.3).
 
 ### Stretch goals (owner's call, 2026-12-28)
 

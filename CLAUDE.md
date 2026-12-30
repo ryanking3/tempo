@@ -31,7 +31,7 @@ It runs in two modes, chosen by environment variables at build time:
   0004 are applied; 0005 (habit time slots and daily numbers) is applied; 0006 grants the push sender's service role read access (tables here get no default grants, so a new table the sender reads needs a grant to `service_role`); 0007 adds `timers` (the running timer's end time, for a push when the page is closed). Supabase's GitHub integration applies new files in
   `supabase/migrations/` within about a minute of a push to `main` (seen on
   2026-12-27 and 2026-12-28), even though its dashboard card says no repository
-  is connected. After pushing a migration, confirm the table exists. Sign-ups are off; accounts are created in the dashboard.
+  is connected. After pushing a migration, confirm the table exists. Sign-ups are open with email confirmation off: people make their own account from the sign-in screen (`SignIn.tsx`, `account.ts`).
 - **Repo:** public on GitHub.
 
 ## Working here

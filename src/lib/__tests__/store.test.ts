@@ -210,16 +210,16 @@ describe('moveTaskToDay', () => {
     const t = addTask({ title: 'A', scheduled_date: '2026-12-28' })
     addBlock({ date: '2026-12-28', start_min: 600, duration_min: 60, task_id: t.id, label: '' })
     const other = addBlock({ date: '2026-12-28', start_min: 720, duration_min: 30, task_id: null, label: 'Lunch' })
-    moveTaskToDay(t.id, '2026-12-30')
-    expect(state().data.tasks[t.id].scheduled_date).toBe('2026-12-30')
-    expect(blocks().find((b) => b.task_id === t.id)).toMatchObject({ date: '2026-12-30', start_min: 600 })
+    moveTaskToDay(t.id, '2031-01-06')
+    expect(state().data.tasks[t.id].scheduled_date).toBe('2031-01-06')
+    expect(blocks().find((b) => b.task_id === t.id)).toMatchObject({ date: '2031-01-06', start_min: 600 })
     expect(state().data.blocks[other.id].date).toBe('2026-12-28')
   })
 
   it('schedules a task that had no day', () => {
     const t = addTask({ title: 'A' })
-    moveTaskToDay(t.id, '2026-12-30')
-    expect(state().data.tasks[t.id].scheduled_date).toBe('2026-12-30')
+    moveTaskToDay(t.id, '2031-01-06')
+    expect(state().data.tasks[t.id].scheduled_date).toBe('2031-01-06')
   })
 
   it('does nothing when the task is already on that day', () => {
@@ -246,8 +246,8 @@ describe('habits on the timeline', () => {
 
   it('uses half an hour for a habit with no length, in a free slot', () => {
     const h = addHabit('Read')
-    addBlock({ date: '2026-12-30', start_min: 9 * 60, duration_min: 60, task_id: null, label: 'Busy' })
-    expect(blockHabit(h.id, '2026-12-30')).toMatchObject({ start_min: 600, duration_min: 30 })
+    addBlock({ date: '2031-01-06', start_min: 9 * 60, duration_min: 60, task_id: null, label: 'Busy' })
+    expect(blockHabit(h.id, '2031-01-06')).toMatchObject({ start_min: 600, duration_min: 30 })
   })
 
   it('deleting a habit removes its blocks', () => {

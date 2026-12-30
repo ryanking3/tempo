@@ -13,12 +13,17 @@ each as you go.
      Each push to `main` then applies new files in `supabase/migrations/`.
    - **By hand:** SQL Editor, run `supabase/migrations/0001_init.sql`, then
      `0002_habits_focus_push.sql`.
-3. Authentication → Sign In / Providers: turn **off** "Allow new users to sign
-   up". Accounts are made by you, not from the app.
+3. Authentication → Sign In / Providers: turn **on** "Allow new users to sign
+   up", and under Email turn **off** "Confirm email". People then make their
+   own account from Tempo's sign-in screen and are signed in at once, with no
+   email sent. (With "Confirm email" on, sign-up still works but each person
+   must open an emailed link first, and the built-in mail allows only a few
+   an hour.)
 4. Authentication → URL Configuration: set Site URL to where the app runs
    (`http://localhost:5180` in development, the hosted address once deployed).
    Links in Supabase emails send people there.
-5. Authentication → Users → Add user, once per person. Either **Create new
+5. Optional, since people can sign up themselves: Authentication → Users →
+   Add user. Either **Create new
    user** with a password and "Auto Confirm User" ticked, or **Send
    invitation**: opening the emailed link lands on Tempo's "Set your password"
    screen. "Send password recovery" on a user does the same later. No custom
