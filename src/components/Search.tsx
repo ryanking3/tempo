@@ -3,6 +3,7 @@ import { formatDay } from '../lib/dates'
 import { search, type Result, type Scope } from '../lib/search'
 import { useStore } from '../lib/store'
 import { useToday, useUi } from '../lib/ui'
+import { Empty } from './Empty'
 import { Icon, type IconName } from './Icon'
 
 const SCOPES: [Scope, string][] = [
@@ -135,15 +136,27 @@ export function Search({ onClose }: { onClose: () => void }) {
             </button>
           ))}
           {!results.length && (
-            <p className="px-3 py-8 text-center text-sm text-zinc-500">
-              {query.trim()
-                ? 'Nothing matches.'
-                : browsing
-                  ? scope === 'backlog'
-                    ? 'The backlog is empty.'
-                    : 'Nothing done yet.'
-                  : 'Type to search. Backlog and Done list everything in them.'}
-            </p>
+            <div className="p-3">
+              {query.trim() ? (
+                <Empty icon="search" title="Nothing matches." compact>
+                  Try fewer words, or another list above.
+                </Empty>
+              ) : browsing ? (
+                scope === 'backlog' ? (
+                  <Empty icon="check" title="The backlog is empty." compact>
+                    Every open task has a day or a deadline.
+                  </Empty>
+                ) : (
+                  <Empty icon="list" title="Nothing done yet." compact>
+                    Finished tasks collect here.
+                  </Empty>
+                )
+              ) : (
+                <Empty icon="search" title="Type to search." compact>
+                  Tasks, notes and time blocks. Backlog and Done list everything in them.
+                </Empty>
+              )}
+            </div>
           )}
         </div>
       </div>

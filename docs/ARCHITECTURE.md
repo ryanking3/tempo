@@ -166,17 +166,24 @@ review offer. Nothing is deleted, and study sessions stay as ordinary tasks.
 A rule-based parser, not AI. It splits the line into words and, left to right,
 removes tokens it recognises; what is left is the title.
 
-| Token                                   | Sets                                    |
-| --------------------------------------- | --------------------------------------- |
-| `#work`                                 | Area (prefix of an area name)           |
-| `today`, `tomorrow`/`tmr`, `mon`…`sunday`, `next week`, `in 3 days`, `2027-01-04` | `scheduled_date` |
-| `due <date>`                            | `due_date`                              |
-| `at 14:30`, `at 3pm`, `at 9`            | `start_min` → also creates a time block |
-| `30m`, `1h`, `1.5h`, `1h30m`, `30 minutes`, `an hour`, `half an hour` | `estimate_min` (and the block length); a `for` just before it is dropped |
-| `p1`, `p2`, `p3`                        | Priority high → low                     |
-| `daily`, `weekly`, `monthly`, `every day/weekday/week/month` | `recurrence`       |
-| `POD-123`                               | `jira_key` (kept in the title)          |
-| `https://…/browse/POD-123`              | `jira_key` + `jira_url` (removed from title) |
+| Token | Sets |
+| --- | --- |
+| `#work` | Area (prefix of an area name) |
+| `today`, `tonight`, `tomorrow`/`tmr`, `day after tomorrow`, `mon`…`sunday`, `this fri`, `next fri` (the Friday of next week), `this/next weekend`, `next week`, `next month`, `in 3 days`, `in a month`, `end of week`/`eow`, `end of month`/`eom`, `5 jan`, `jan 5th`, `5th of january 2027`, `2027-01-04`, `05/01/2027` (day first); an `on` in front is dropped | `scheduled_date` |
+| `due <date>`, `by <date>`; here `the 5th` and `5/1` also count as dates | `due_date` |
+| `at 14:30`, `at 3` (1 to 7 with no am/pm means the afternoon), `3pm`, `3.30pm`, `14:30`, `noon`, `at midnight` | `start_min` → also creates a time block |
+| `2-3pm`, `11-1pm`, `9:30-11`, `from 2 to 3pm`, `10am until 1` | `start_min` and, unless a length is given, `estimate_min` |
+| `in 20 minutes`, `in an hour` (needs `nowMin`) | `start_min` counted from now |
+| `30m`, `90min`, `1h`, `1.5h`, `1h30m`, `1h 30m`, `30 minutes`, `two hours`, `an hour and a half`, `half an hour` | `estimate_min` (and the block length); a `for` just before it is dropped |
+| `p1`…`p3`, `!`…`!!!`, `high/medium/low priority` | Priority |
+| `daily`, `weekly`, `monthly`, `weekdays`, `every day/weekday/week/month`, `every monday` (weekly from that day) | `recurrence` |
+| `POD-123` | `jira_key` (kept in the title) |
+| `https://…/browse/POD-123` | `jira_key` + `jira_url` (removed from title) |
+| `"quoted words"` | Always title, whatever they say |
+
+Guards against reading too much: a bare number is never a time (`Buy 12
+eggs`), a bare `5th` or `24/7` is never a date outside `on`/`by`/`due`, and
+`midnight` needs its `at`. A trailing comma or full stop on a word is ignored.
 
 `capture()` in `store.ts` turns the result into a task. Captured on the Today
 view, an undated task is scheduled for the day being viewed; the active area
@@ -188,6 +195,14 @@ not exist. The transcript goes through `normalizeSpeech` (drops the trailing
 full stop, `3 PM` → `3pm`, `hashtag work` → `#work`, `priority one` → `p1`) and
 is placed in the capture box to check; nothing is saved until Enter. Audio is
 handled by the browser's own speech service, not by Tempo.
+
+**Upcoming** (`upcoming.ts`, `UpcomingView.tsx`): `lookAhead` sorts open tasks
+into overdue, the next seven days (each with its tasks in time order, blocks
+that are not tasks, exams and `dayLoad`), later weeks and undated. Each day has
+an inline add that goes through the same parser.
+
+**Empty lists** use `components/Empty.tsx` (icon, title, a sentence on what
+goes here, optional action).
 
 To add a token: extend `parseCapture`, add a row to the `it.each` tables in
 `parse.test.ts`, and update the table in the README.
@@ -298,7 +313,7 @@ be paused (`startedAt` moves forward on resume, so paused time never counts),
 extended, followed by a break, and run in rounds that start by themselves.
 
 - **Setting it** (`TimerSheet`, `TimerDial`): a dial where one turn is an hour.
-  The ring follows the pointer exactly while the value snaps (`dial.ts`); the
+  The ring follows the pointer exactly while the value snaps to whole minutes when turned and to the nearest five on a single press (`dial.ts`); the
   number in the middle can be typed. Starting turns the same sheet into the
   countdown. The timer button in the header opens it; a task's Focus button
   opens it for that task. A planned study session (study mode) starts at its

@@ -32,11 +32,22 @@ export function pressAt(current: number, deg: number, max: number): number {
   return options.reduce((best, m) => (Math.abs(m - current) < Math.abs(best - current) ? m : best))
 }
 
-/** Whole minutes the dial settles on: single minutes below five, fives above; never under one. */
+/** Whole minutes a turned dial settles on; never under one. */
 export function snap(minutes: number, max: number): number {
+  return Math.max(1, Math.min(max, Math.round(minutes)))
+}
+
+/**
+ * Minutes a single press settles on: a press is less exact than a turn, so it
+ * lands on the nearest five (single minutes below five).
+ */
+export function snapPress(minutes: number, max: number): number {
   const m = minutes < 5 ? Math.round(minutes) : Math.round(minutes / 5) * 5
   return Math.max(1, Math.min(max, m))
 }
+
+/** Degrees the pointer must travel before a press counts as a turn. */
+export const TURN_DEG = 4
 
 /** Whole hours already wound, and how far round the current lap is (0 to 1). A full hour reads as a full ring. */
 export function laps(minutes: number): { full: number; part: number } {

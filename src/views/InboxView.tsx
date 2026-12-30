@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Empty } from '../components/Empty'
 import { TaskRow } from '../components/TaskRow'
 import { useStore } from '../lib/store'
 import { useAreas, useTasks } from '../lib/ui'
@@ -35,9 +36,11 @@ export function InboxView() {
           ))}
         </div>
       ) : (
-        <div className="card mt-3 px-4 py-8 text-center text-sm text-zinc-500">
-          <p className="font-medium text-zinc-700 dark:text-zinc-200">Inbox zero.</p>
-          <p className="mt-1">Anything you capture without an area lands here.</p>
+        <div className="mt-3">
+          <Empty icon="inbox" title="Inbox zero.">
+            Anything you capture without an area lands here, ready to be filed. Add <b>#work</b> or another area as you type
+            and it skips the inbox.
+          </Empty>
         </div>
       )}
     </div>

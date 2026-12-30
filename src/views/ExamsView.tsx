@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Empty } from '../components/Empty'
 import { Icon } from '../components/Icon'
 import { InlineAdd } from '../components/InlineAdd'
 import { addDays, formatDuration, formatShortDate } from '../lib/dates'
@@ -305,7 +306,12 @@ export function ExamsView() {
       </form>
 
       {exams.length === 0 && (
-        <div className="card mt-4 px-4 py-6 text-center text-sm text-zinc-500">No exams yet.</div>
+        <div className="mt-4">
+          <Empty icon="cap" title="No exams yet.">
+            Add one above with its date. You get a countdown on your day, and can list its topics to spread the study out
+            before it.
+          </Empty>
+        </div>
       )}
 
       {upcoming.length > 0 && (

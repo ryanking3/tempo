@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { angleOf, laps, lengthText, pressAt, snap, turn } from '../lib/dial'
+import { angleOf, laps, lengthText, pressAt, snap, snapPress, turn, TURN_DEG } from '../lib/dial'
 import { MAX_TIMER_MIN } from '../lib/focus'
 
 const SIZE = 280
@@ -31,8 +31,8 @@ const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(pr
 
 /**
  * A kitchen-timer dial. One turn is an hour; keep turning past twelve for
- * more. The ring follows the finger exactly while the value snaps to tidy
- * minutes, then the ring settles onto the value when let go.
+ * more. The ring follows the finger exactly while the value snaps to whole
+ * minutes (a single press lands on the nearest five), then the ring settles onto the value when let go.
  */
 export function TimerDial({ tone, value, onChange, left, paused, children }: Props) {
   const setting = onChange !== undefined && left === undefined
@@ -40,7 +40,7 @@ export function TimerDial({ tone, value, onChange, left, paused, children }: Pro
   const [shown, setShown] = useState(value)
   const [dragging, setDragging] = useState(false)
   const shownRef = useRef(value)
-  const drag = useRef<{ raw: number; deg: number } | null>(null)
+  const drag = useRef<{ raw: number; deg: number; travelled: number } | null>(null)
   const frame = useRef(0)
 
   const show = (m: number) => {
@@ -71,8 +71,11 @@ export function TimerDial({ tone, value, onChange, left, paused, children }: Pro
     return () => cancelAnimationFrame(frame.current)
   }, [value, settle])
 
-  const commit = (raw: number) => {
-    const v = snap(raw, MAX_TIMER_MIN)
+  /** A turn settles on any whole minute; a single press on the nearest five. */
+  const tidy = (raw: number, turned: boolean) => (turned ? snap : snapPress)(raw, MAX_TIMER_MIN)
+
+  const commit = (raw: number, turned: boolean) => {
+    const v = tidy(raw, turned)
     if (v === value) return
     onChange?.(v)
     navigator.vibrate?.(4)
@@ -89,27 +92,29 @@ export function TimerDial({ tone, value, onChange, left, paused, children }: Pro
     cancelAnimationFrame(frame.current)
     const deg = degAt(e)
     const raw = pressAt(shownRef.current, deg, MAX_TIMER_MIN)
-    drag.current = { raw, deg }
+    drag.current = { raw, deg, travelled: 0 }
     setDragging(true)
     show(raw)
-    commit(raw)
+    commit(raw, false)
   }
 
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
     if (!drag.current) return
     const deg = degAt(e)
     const raw = turn(drag.current.raw, drag.current.deg, deg, MAX_TIMER_MIN)
-    drag.current = { raw, deg }
+    const step = Math.abs(deg - drag.current.deg)
+    const travelled = drag.current.travelled + Math.min(step, 360 - step)
+    drag.current = { raw, deg, travelled }
     show(raw)
-    commit(raw)
+    commit(raw, travelled > TURN_DEG)
   }
 
   const onPointerUp = () => {
     if (!drag.current) return
-    const raw = drag.current.raw
+    const { raw, travelled } = drag.current
     drag.current = null
     setDragging(false)
-    settle(snap(raw, MAX_TIMER_MIN))
+    settle(tidy(raw, travelled > TURN_DEG))
   }
 
   const onKeyDown = (e: KeyboardEvent<SVGSVGElement>) => {

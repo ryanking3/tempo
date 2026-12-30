@@ -3,6 +3,7 @@ import { addDays, formatDuration } from '../lib/dates'
 import { checkedDates, streak, weekStart } from '../lib/habits'
 import { addHabit, addRoutine, deleteHabit, deleteRoutine, live, toggleCheck, useStore } from '../lib/store'
 import type { Habit, Routine } from '../lib/types'
+import { Empty } from '../components/Empty'
 import { Icon } from '../components/Icon'
 import { InlineAdd } from '../components/InlineAdd'
 import { useToday } from '../lib/ui'
@@ -170,6 +171,11 @@ export function HabitsView() {
 
       <div className="section-title">Habits</div>
       <div className="space-y-2">
+        {standalone.length === 0 && (
+          <Empty icon="habits" title="No habits yet" compact>
+            Something to do most days: the gym, reading, 40 practice questions. Give it a name below.
+          </Empty>
+        )}
         {standalone.map((h) => (
           <HabitCard key={h.id} habit={h} />
         ))}
@@ -181,6 +187,11 @@ export function HabitsView() {
       <div className="section-title">Routines</div>
       <p className="mb-2 text-xs text-zinc-500">A routine is a checklist that resets every day, such as Morning or Evening.</p>
       <div className="space-y-2">
+        {routines.length === 0 && (
+          <Empty icon="repeat" title="No routines yet" compact>
+            Name one below, such as Morning, then add its steps.
+          </Empty>
+        )}
         {routines.map((r) => (
           <RoutineCard key={r.id} routine={r} items={habits.filter((h) => h.routine_id === r.id)} />
         ))}

@@ -181,3 +181,27 @@ test('a day planned past its length shows how far over it is', async ({ page }) 
   await page.getByRole('button', { name: 'Today', exact: true }).first().click()
   await expect(page.getByTestId('overload')).toHaveCount(0)
 })
+
+test('Upcoming shows what slipped, each day with its load, later weeks and undated tasks, and adds to a day', async ({ page }) => {
+  await capture(page, 'Essay tomorrow 2-4pm')
+  await capture(page, 'Tax return in 3 weeks')
+  await page.getByRole('button', { name: 'Areas' }).click()
+  await page.getByLabel('Add to Work…').fill('Someday idea')
+  await page.getByLabel('Add to Work…').press('Enter')
+
+  await page.getByRole('button', { name: 'Upcoming' }).click()
+  await expect(page.getByTestId('upcoming-summary')).toHaveText('1 task in the next 7 days · 1 with no date')
+  const tomorrow = page.getByTestId('upcoming-day').first()
+  await expect(tomorrow).toContainText('1 task · 2h')
+  await expect(tomorrow.getByTestId('task-row')).toContainText('Essay')
+  await expect(tomorrow.getByTestId('task-row')).toContainText('14:00')
+
+  await tomorrow.getByLabel('Add to Tomorrow…').fill('Read notes 30m')
+  await tomorrow.getByLabel('Add to Tomorrow…').press('Enter')
+  await expect(tomorrow).toContainText('2 tasks · 2h 30m')
+
+  await expect(page.getByTestId('upcoming-later')).toContainText('Tax return')
+  await expect(page.getByTestId('undated-row')).toHaveCount(0)
+  await page.getByRole('button', { name: /No date · 1/ }).click()
+  await expect(page.getByTestId('undated-row')).toContainText('Someday idea')
+})

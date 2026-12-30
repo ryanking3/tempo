@@ -42,12 +42,12 @@ in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Type                                   | Means                          |
 | -------------------------------------- | ------------------------------ |
 | `#work`                                | Area (prefix match)            |
-| `today` `tomorrow` `fri` `next week` `in 3 days` `2027-01-04` | Day to do it |
-| `due fri`                              | Due date                       |
-| `at 14:30` `at 3pm`                    | Time block on the timeline     |
+| `today` `tomorrow` `fri` `next friday` `next week` `in 3 days` `5 jan` `2027-01-04` | Day to do it |
+| `due fri` `by friday` `by the 5th`     | Due date                       |
+| `at 14:30` `3pm` `noon` `2-4pm`        | Time block on the timeline (a range also sets the length) |
 | `30m` `1h` `1h30m` `30 minutes` `an hour` | Estimate (and block length) |
-| `p1` `p2` `p3`                         | Priority, high to low          |
-| `daily` `every weekday` `weekly` `monthly` | Repeat                     |
+| `p1` `p2` `p3`, or `!!!` `!!` `!`      | Priority, high to low          |
+| `daily` `every weekday` `every monday` `weekly` `monthly` | Repeat      |
 | `POD-123` or a Jira browse URL         | Jira link                      |
 
 Press `n` or `/` to focus the capture box. Where the browser supports speech

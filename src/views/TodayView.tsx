@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { DayHabits } from '../components/DayHabits'
 import { ExamCountdown } from '../components/ExamCountdown'
+import { Empty } from '../components/Empty'
 import { Icon } from '../components/Icon'
 import { Timeline } from '../components/Timeline'
 import { TASK_DRAG_TYPE, TaskRow } from '../components/TaskRow'
@@ -307,24 +308,34 @@ export function TodayView() {
               )}
             </>
           ) : empty ? (
-            <div className="card px-4 py-6 text-sm" data-testid="empty-day">
-              <p className="font-medium">A clear day.</p>
-              <p className="mt-1 text-zinc-500">
-                Type a task in the box above, or pull in older ones with <b>Plan day</b>. Dates, times and lengths are
-                understood as you type. Try one:
-              </p>
-              <div className="mt-3 flex flex-col items-start gap-1.5">
+            <Empty
+              icon="sun"
+              title="A clear day."
+              testId="empty-day"
+              action={
+                <button className="btn" onClick={() => setPlanning(true)}>
+                  <Icon name="list" size={15} />
+                  Pull in older tasks
+                </button>
+              }
+            >
+              <p>Type a task in the box above. Days, times and lengths are understood as you type. Try one:</p>
+              <div className="mt-3 flex flex-col items-center gap-1.5">
                 {EXAMPLES.map((ex) => (
                   <button key={ex} className="chip cursor-pointer px-2 py-1 hover:bg-zinc-200 dark:hover:bg-zinc-700" onClick={() => tryExample(ex)}>
                     {ex}
                   </button>
                 ))}
               </div>
-            </div>
+            </Empty>
+          ) : done.length ? (
+            <Empty icon="check" title="Everything planned is done." compact>
+              Nothing left for this day. The finished tasks are under Done below.
+            </Empty>
           ) : (
-            <div className="card px-4 py-6 text-center text-sm text-zinc-500">
-              {done.length ? 'Everything planned is done.' : 'Nothing planned. Add a task above or use Plan day.'}
-            </div>
+            <Empty icon="list" title="Nothing planned." compact>
+              Add a task above, or use Plan day to pull some in.
+            </Empty>
           )}
 
           {backlog.length > 0 && (

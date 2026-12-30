@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { formatDay, formatDuration, formatTime } from '../lib/dates'
+import { formatDay, formatDuration, formatTime, nowMinutes } from '../lib/dates'
 import { parseCapture } from '../lib/parse'
 import { createRecognition, normalizeSpeech, speechSupported, type Recognition } from '../lib/speech'
 import { capture, useStore } from '../lib/store'
@@ -19,7 +19,7 @@ export function QuickCapture() {
   const view = useUi((s) => s.view)
   const viewDate = useUi((s) => s.date)
   const areaFilter = useStore((s) => s.settings.areaFilter)
-  const parsed = useMemo(() => parseCapture(text, areas, today), [text, areas, today])
+  const parsed = useMemo(() => parseCapture(text, areas, today, nowMinutes()), [text, areas, today])
   const area = areas.find((a) => a.id === parsed.area_id)
 
   useEffect(() => {

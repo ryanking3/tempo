@@ -107,6 +107,12 @@ body {
     transform: scale(1.05);
   }
 }
+@keyframes empty-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 @keyframes timer-live {
   0%,
   100% {
@@ -169,6 +175,9 @@ body {
   }
   .timer-breathe {
     animation: timer-breathe 4s ease-in-out infinite;
+  }
+  .empty-in {
+    animation: empty-in 0.3s ease-out;
   }
   .timer-live {
     animation: timer-live 2.4s ease-in-out infinite;

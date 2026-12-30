@@ -218,6 +218,12 @@ Not started: P2.
   no confirmation email, plus a "Forgot password?" link. Needs two switches in
   Supabase (docs/SETUP.md, step 1.3).
 
+- Built 2026-12-30, from the owner's feedback: nicer empty states (shared
+  `Empty` component); a wider capture parser (time ranges, bare times, month
+  dates, `by`, `next friday`, `in 20 minutes`, spoken lengths, `!!`, `every
+  monday`, quotes); Upcoming rebuilt (overdue, day load, blocks and exams,
+  add to a day, later weeks, undated); the timer dial turns in single minutes.
+
 ### Stretch goals (owner's call, 2026-12-28)
 
 Each needs something outside the code:

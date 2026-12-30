@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { angleOf, laps, lengthText, pressAt, snap, turn } from '../dial'
+import { angleOf, laps, lengthText, pressAt, snap, snapPress, turn } from '../dial'
 
 describe('angleOf', () => {
   it.each([
@@ -47,12 +47,24 @@ describe('snap', () => {
     [0.4, 1],
     [3.4, 3],
     [4.6, 5],
+    [22.4, 22],
+    [22.6, 23],
+    [179.2, 179],
+    [500, 180],
+  ])('a turn to %f settles on %i', (raw, expected) => {
+    expect(snap(raw, 180)).toBe(expected)
+  })
+
+  it.each([
+    [0, 1],
+    [3.4, 3],
+    [4.6, 5],
     [22.4, 20],
     [22.6, 25],
     [179, 180],
     [500, 180],
-  ])('%f settles on %i', (raw, expected) => {
-    expect(snap(raw, 180)).toBe(expected)
+  ])('a press at %f settles on %i', (raw, expected) => {
+    expect(snapPress(raw, 180)).toBe(expected)
   })
 })
 

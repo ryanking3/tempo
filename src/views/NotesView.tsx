@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Empty } from '../components/Empty'
 import { Icon } from '../components/Icon'
 import { listNotes, notePreview, noteTitle } from '../lib/notes'
 import { addNote, live, useStore } from '../lib/store'
@@ -77,9 +78,24 @@ export function NotesView() {
               ))}
             </div>
           ) : (
-            <div className="card px-4 py-8 text-center text-sm text-zinc-500">
-              {all.length ? 'No notes match that search.' : 'No notes yet. Start one with New note.'}
-            </div>
+            all.length ? (
+              <Empty icon="search" title="No notes match that search." compact>
+                Search looks in titles and in the text of every note.
+              </Empty>
+            ) : (
+              <Empty
+                icon="note"
+                title="No notes yet"
+                action={
+                  <button className="btn btn-primary" onClick={create}>
+                    <Icon name="plus" size={15} />
+                    Write the first one
+                  </button>
+                }
+              >
+                Somewhere for what is not a task: meeting notes, lists, things you learnt today.
+              </Empty>
+            )
           )}
         </div>
 

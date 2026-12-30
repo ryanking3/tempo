@@ -82,6 +82,7 @@ src/lib/          Logic with no React: the part that carries the tests
   parse.ts        Quick-capture parser (rule-based, not AI)
   speech.ts       Voice input: browser speech recognition, dictation clean-up
   day.ts          Which tasks belong to a day (planned / overdue / done)
+  upcoming.ts     What lies ahead: overdue, next 7 days, later weeks, undated
   layout.ts       Timeline maths: snapping, overlap columns, next free slot
   recurrence.ts   Next date for a repeating task
   habits.ts       Streaks, week counts
