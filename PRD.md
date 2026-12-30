@@ -211,6 +211,13 @@ Not started: P2.
    Press and hold a task, then drag: reorder the list, drop onto the timeline,
    move between days in the week. Press and hold empty timeline to draw a block.
 
+### Requested 2026-12-30
+
+- Self-service sign-up: anyone can make their own account from the sign-in
+  screen, with no step for the owner (today accounts are made by hand in the
+  Supabase dashboard and sign-ups are off). Replaces "invite-only" in sections
+  5 and 10 once built.
+
 ### Stretch goals (owner's call, 2026-12-28)
 
 Each needs something outside the code:
