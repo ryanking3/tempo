@@ -83,12 +83,26 @@ const ymd = (y: number, m: number, d: number): string | null => {
   return date.getFullYear() === y && date.getMonth() === m && date.getDate() === d ? toISODate(date) : null
 }
 
-/** A day and month with no year: this year, or next when that has passed. */
+/** A day and month with no year: the next time it comes round (29 February may be years off). */
 const upcoming = (today: string, m: number, d: number, year?: number): string | null => {
   if (year !== undefined) return ymd(year, m, d)
   const y = parseISODate(today).getFullYear()
-  const date = ymd(y, m, d)
-  return date && date >= today ? date : ymd(y + 1, m, d)
+  for (let i = 0; i <= 8; i++) {
+    const date = ymd(y + i, m, d)
+    if (date && date >= today) return date
+  }
+  return null
+}
+
+/** The next time a day of the month comes round, skipping months too short for it. */
+const upcomingDay = (today: string, d: number): string | null => {
+  const t = parseISODate(today)
+  for (let i = 0; i <= 12; i++) {
+    const first = new Date(t.getFullYear(), t.getMonth() + i, 1)
+    const date = ymd(first.getFullYear(), first.getMonth(), d)
+    if (date && date >= today) return date
+  }
+  return null
 }
 
 const addMonths = (iso: string, n: number): string => {
@@ -182,11 +196,7 @@ function dateAt(w: string[], i: number, today: string, loose = false): Hit<strin
       return hit(upcoming(today, MONTH[month], day, year), lead + 2 + of + (year ? 1 : 0))
     }
     if (loose && dayOfMonth(w[i + lead], true)) {
-      // The next time that day of the month comes round.
-      const t = parseISODate(today)
-      const here = ymd(t.getFullYear(), t.getMonth(), day)
-      const next = new Date(t.getFullYear(), t.getMonth() + 1, 1)
-      return hit(here && here >= today ? here : ymd(next.getFullYear(), next.getMonth(), day), lead + 1)
+      return hit(upcomingDay(today, day), lead + 1)
     }
   }
   return null

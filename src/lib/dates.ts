@@ -40,15 +40,18 @@ export const formatDuration = (min: number): string => {
   return h ? `${h}h` : `${m}m`
 }
 
-/** "Today", "Tomorrow", "Yesterday", or e.g. "Mon 4 Jan". */
+/** "Today", "Tomorrow", "Yesterday", or e.g. "Mon 4 Jan" ("Wed 5 Jan 2028" when far off). */
 export const formatDay = (iso: string, today = todayISO()): string => {
   if (iso === today) return 'Today'
   if (iso === addDays(today, 1)) return 'Tomorrow'
   if (iso === addDays(today, -1)) return 'Yesterday'
+  // Most of a year away in another year, "5 Jan" alone would read as the nearer one.
+  const far = iso.slice(0, 4) !== today.slice(0, 4) && Math.abs(daysBetween(today, iso)) > 300
   return parseISODate(iso).toLocaleDateString(undefined, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    ...(far ? { year: 'numeric' as const } : {}),
   })
 }
 
