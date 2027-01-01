@@ -79,6 +79,18 @@ test('an exam is planned into study tasks, and finishing one offers spaced revie
   await nav(page, 'Exams').click()
   await expect(page.getByTestId('exam-summary')).toContainText('1 of 5 sessions done')
 
+  // The week review adds the study time up for each exam.
+  await nav(page, 'Today').click()
+  await page.getByRole('tab', { name: 'Week' }).click()
+  await page.getByRole('button', { name: 'Review week' }).click()
+  const review = page.getByRole('dialog')
+  await expect(review.getByLabel('Study by subject')).toContainText('Study · 1h')
+  await expect(review.getByTestId('study-subject')).toHaveText(/Cardiology.*1 session · 1h/)
+  await expect(review.getByLabel('Study by topic')).toContainText('Arrhythmias')
+  await review.getByRole('button', { name: 'Done', exact: true }).click()
+  await page.getByRole('tab', { name: 'Day' }).click()
+  await nav(page, 'Exams').click()
+
   // Deleting the exam removes what is still open, and can be undone.
   await page.getByRole('button', { name: 'Delete Cardiology' }).click()
   await expect(page.getByTestId('exam-card')).toHaveCount(0)

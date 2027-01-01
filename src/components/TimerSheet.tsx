@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { unlockAudio } from '../lib/alarm'
-import { lengthText } from '../lib/dial'
-import { clock, MAX_TIMER_MIN, nextPhase, remainingMs, timerName, useFocus, type Session } from '../lib/focus'
+import { lengthText, PRESETS, quickLengths, remember } from '../lib/dial'
+import { clock, MAX_TIMER_MIN, nextPhase, remainingMs, stopTimer, timerName, useFocus, type Session } from '../lib/focus'
 import { requestNotifications } from '../lib/notify'
 import { sessionOf, useStore } from '../lib/store'
 import { useNow } from '../lib/useTimer'
@@ -9,7 +9,6 @@ import { Icon } from './Icon'
 import { Modal } from './Modal'
 import { TimerDial } from './TimerDial'
 
-const PRESETS = [5, 15, 25, 45, 60, 90]
 const BREAKS = [0, 5, 10, 15]
 
 const chip = (on: boolean) =>
@@ -84,7 +83,7 @@ function Countdown({ session, name, now }: { session: Session; name: string; now
  */
 export function TimerSheet({ taskId, onClose }: { taskId?: string; onClose: () => void }) {
   const session = useFocus((s) => s.session)
-  const { start, pause, resume, extend, stop } = useFocus()
+  const { start, pause, resume, extend } = useFocus()
   const settings = useStore((s) => s.settings)
   const setSettings = useStore((s) => s.setSettings)
   const tasks = useStore((s) => s.data.tasks)
@@ -103,7 +102,13 @@ export function TimerSheet({ taskId, onClose }: { taskId?: string; onClose: () =
     // Both need a click to be allowed, and this is the one.
     unlockAudio()
     void requestNotifications()
-    setSettings({ breakMin, repeatRounds: repeat, ...(own === null || minutes !== own ? { focusMin: minutes } : {}) })
+    // A planned study session's own length is not a habit of the user's, so it is not remembered.
+    const chosen = own === null || minutes !== own
+    setSettings({
+      breakMin,
+      repeatRounds: repeat,
+      ...(chosen ? { focusMin: minutes, recentTimers: remember(settings.recentTimers, minutes) } : {}),
+    })
     start({ durationMin: minutes, taskId: forTask, label, breakMin, repeat: breakMin > 0 && repeat })
   }
 
@@ -148,7 +153,7 @@ export function TimerSheet({ taskId, onClose }: { taskId?: string; onClose: () =
               <button
                 className="btn btn-danger h-11 flex-1"
                 onClick={() => {
-                  stop()
+                  stopTimer()
                   onClose()
                 }}
               >
@@ -160,8 +165,16 @@ export function TimerSheet({ taskId, onClose }: { taskId?: string; onClose: () =
         ) : (
           <form className="flex w-full flex-col items-center gap-4" onSubmit={begin}>
             <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Quick lengths">
-              {PRESETS.map((m) => (
-                <button key={m} type="button" aria-pressed={minutes === m} className={chip(minutes === m)} onClick={() => setMinutes(m)}>
+              {quickLengths(settings.recentTimers).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={minutes === m}
+                  className={chip(minutes === m)}
+                  data-recent={PRESETS.includes(m) ? undefined : true}
+                  title={PRESETS.includes(m) ? undefined : 'A length you used recently'}
+                  onClick={() => setMinutes(m)}
+                >
                   {m}
                 </button>
               ))}

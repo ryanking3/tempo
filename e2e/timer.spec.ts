@@ -207,3 +207,42 @@ test('a running timer is a block on the calendar that follows the timer', async 
   await expect(block).toContainText('10:00–10:08')
   await expect(block).not.toHaveAttribute('data-live')
 })
+
+test('a length of your own becomes a quick button next time', async ({ page }) => {
+  const quick = page.getByRole('group', { name: 'Quick lengths' })
+  await open(page)
+  await expect(quick.getByRole('button')).toHaveText(['5', '15', '25', '45', '60', '90'])
+  await minutes(page).fill('40')
+  await start(page).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Stop' }).click()
+
+  await open(page)
+  await expect(quick.getByRole('button')).toHaveText(['5', '15', '25', '40', '45', '60', '90'])
+  await expect(quick.getByRole('button', { name: '40', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await quick.getByRole('button', { name: '15', exact: true }).click()
+  await quick.getByRole('button', { name: '40', exact: true }).click()
+  await expect(start(page)).toHaveText(/Start 40 min/)
+})
+
+test('stopping early on a planned block offers to trim it, and the trim can be undone', async ({ page }) => {
+  await capture(page, 'Essay 10am 1h')
+  const block = page.getByTestId('block')
+  await expect(block).toContainText('10:00–11:00')
+
+  await page.getByRole('button', { name: 'Details for Essay' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Focus' }).click()
+  await start(page).click()
+  await close(page)
+  await page.clock.runFor('20:00')
+  await bar(page).getByRole('button', { name: 'Stop' }).click()
+
+  // A planned block is left alone until asked.
+  await expect(block).toContainText('10:00–11:00')
+  const toast = page.getByTestId('toast')
+  await expect(toast).toContainText('Stopped with 40m of the block left')
+  await toast.getByRole('button', { name: 'Trim block' }).click()
+  await expect(block).toContainText('10:00–10:20')
+  await expect(toast).toContainText('Block trimmed to 20m')
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(block).toContainText('10:00–11:00')
+})

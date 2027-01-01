@@ -280,7 +280,9 @@ Not built, still open:
 - Built 2026-12-29: a running timer shows as a block on the calendar and
   follows the timer (more time, stopping early, pauses; a pause over 10 minutes
   splits it). Setting to turn it off.
-- Study time per subject in a weekly review, from the focus timer.
+- Built 2027-01-01: the timer keeps the last three lengths of your own as
+  quick buttons; stopping early on a planned block offers to trim it; the
+  weekly review adds study time up per exam, with a bar for each.
 - Task templates (e.g. lecture: watch, notes, cards) and rotation timetables.
 - A generic link on a task (a lecture, a question bank).
 

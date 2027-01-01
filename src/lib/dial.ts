@@ -64,3 +64,19 @@ export function lengthText(minutes: number): string {
   if (!h) return `${m} min`
   return m ? `${h} h ${m} min` : `${h} h`
 }
+
+/** Lengths with a button of their own on the timer. */
+export const PRESETS = [5, 15, 25, 45, 60, 90]
+/** How many of the user's own lengths are kept as buttons. */
+export const RECENT_KEPT = 3
+
+/** The user's own lengths, newest first, after a timer of `minutes`. A length that has a button already is not kept. */
+export function remember(recent: number[], minutes: number, presets = PRESETS): number[] {
+  if (presets.includes(minutes)) return recent
+  return [minutes, ...recent.filter((m) => m !== minutes)].slice(0, RECENT_KEPT)
+}
+
+/** The quick-length buttons: the fixed ones and the user's own, shortest first. */
+export function quickLengths(recent: number[], presets = PRESETS): number[] {
+  return [...new Set([...presets, ...recent.slice(0, RECENT_KEPT)])].sort((a, b) => a - b)
+}

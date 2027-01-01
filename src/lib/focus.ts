@@ -1,6 +1,8 @@
 import { create } from 'zustand'
-import { logFocus } from './store'
-import { blockIsLive, closeBlock, openBlock, SPLIT_MS, stretchBlock, type BlockLink } from './timerBlock'
+import { formatDuration } from './dates'
+import { logFocus, useStore } from './store'
+import { blockIsLive, closeBlock, openBlock, SPLIT_MS, stretchBlock, trimTo, type BlockLink } from './timerBlock'
+import { undoable, useToast } from './undo'
 
 const KEY = 'tempo:focus'
 const MIN = 60_000
@@ -261,3 +263,24 @@ export const useFocus = create<FocusState>()((set, get) => {
     },
   }
 })
+
+/**
+ * Stops the timer from a button. A block that was planned before the timer is
+ * never shortened on its own, so when a good part of it is left the message
+ * offers to end it where the timer did.
+ */
+export function stopTimer(now = Date.now()): void {
+  const { session, stop } = useFocus.getState()
+  if (!session) return
+  stop(now)
+  const left = session.kind === 'focus' ? trimTo(session, at(session, now)) : null
+  const block = session.blockId ? useStore.getState().data.blocks[session.blockId] : undefined
+  if (left === null || !block) return
+  useToast.getState().show(`Stopped with ${formatDuration(block.duration_min - left)} of the block left`, undefined, {
+    label: 'Trim block',
+    run: () =>
+      undoable(`Block trimmed to ${formatDuration(left)}`, () =>
+        useStore.getState().patch('blocks', block.id, { duration_min: left }),
+      ),
+  })
+}

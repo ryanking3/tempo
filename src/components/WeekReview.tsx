@@ -17,6 +17,7 @@ export function WeekReview({ onClose }: { onClose: () => void }) {
   const start = weekStart(date)
   const w = useMemo(() => weekSummary(data, start), [data, start])
   const next = addDays(start, 7)
+  const studyMin = w.exams.reduce((sum, e) => sum + e.minutes, 0)
 
   return (
     <Modal
@@ -72,9 +73,35 @@ export function WeekReview({ onClose }: { onClose: () => void }) {
         </section>
       )}
 
+      {studyMode && w.exams.length > 0 && (
+        <section aria-label="Study by subject">
+          <div className="section-title">
+            Study · {formatDuration(studyMin)}
+          </div>
+          <div className="card flex flex-col gap-3 p-3" data-testid="study-subjects">
+            {w.exams.map((e) => (
+              <div key={e.id} className="text-sm" data-testid="study-subject">
+                <div className="flex items-baseline gap-2">
+                  <span className="min-w-0 flex-1 truncate">{e.name}</span>
+                  <span className="shrink-0 text-xs text-zinc-500 tabular-nums">
+                    {e.sessions} session{e.sessions === 1 ? '' : 's'} · {formatDuration(e.minutes)}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                  <div
+                    className="h-full rounded-full bg-indigo-500"
+                    style={{ width: `${Math.max(3, Math.round((e.minutes / (w.exams[0].minutes || 1)) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {studyMode && w.study.length > 0 && (
         <section aria-label="Study by topic">
-          <div className="section-title">Study by topic</div>
+          <div className="section-title">By topic</div>
           <div className="card divide-y divide-zinc-100 dark:divide-zinc-800">
             {w.study.map((s) => (
               <div key={s.key} className="flex items-center gap-2 px-3 py-2 text-sm">

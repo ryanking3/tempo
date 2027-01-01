@@ -9,6 +9,9 @@ export const SPLIT_MS = 10 * MIN
 /** A timer's own block shorter than this is removed when the timer ends. */
 export const KEEP_MS = 2 * MIN
 
+/** A planned block is offered a trim only when at least this much of it is left unused. */
+export const TRIM_MIN = 5
+
 /** The calendar block a running timer is drawn as. */
 export interface BlockLink {
   blockId: string | null
@@ -90,4 +93,16 @@ export function closeBlock(link: BlockLink, to: number): void {
   if (!link.blockOwn || !find(link.blockId)) return
   if (to - link.blockFrom < KEEP_MS) useStore.getState().remove('blocks', link.blockId!)
   else stretchBlock(link, to)
+}
+
+/**
+ * A timer on a block that was already planned stopped at `to`. Minutes the
+ * block would be left with if it ended there too, or null when there is
+ * little to cut. Never under five minutes, so the block stays easy to see.
+ */
+export function trimTo(link: BlockLink, to: number): number | null {
+  const block = find(link.blockId)
+  if (!block || link.blockOwn || block.date !== toISODate(new Date(to))) return null
+  const left = Math.max(TRIM_MIN, minuteOf(to) - block.start_min)
+  return block.duration_min - left >= TRIM_MIN ? left : null
 }

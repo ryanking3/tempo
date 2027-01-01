@@ -127,7 +127,7 @@ the `add…` action, and backfill old cached rows in `load()` (see `spent_min`).
   tomorrow, both with Undo. A press-and-hold drag takes priority.
 - **Weekly review** (`week.ts`, `WeekReview.tsx`): opened from the week view.
   Tasks finished in the week by area with focus time, habits against their
-  weekly target, study sessions by topic (study mode), and leftovers that can
+  weekly target, study time per exam and by topic (study mode), and leftovers that can
   be moved to next Monday.
 - **Recently deleted** (`trash.ts`, Settings): soft-deleted tasks and notes
   from the last 30 days, with Restore (`restoreTask` also restores subtasks and
@@ -314,7 +314,9 @@ extended, followed by a break, and run in rounds that start by themselves.
 
 - **Setting it** (`TimerSheet`, `TimerDial`): a dial where one turn is an hour.
   The ring follows the pointer exactly while the value snaps to whole minutes when turned and to the nearest five on a single press (`dial.ts`); the
-  number in the middle can be typed. Starting turns the same sheet into the
+  number in the middle can be typed. The quick-length buttons are the fixed
+  `PRESETS` plus the last three lengths of the user's own (`remember`,
+  `quickLengths`; setting `recentTimers`, this device only). Starting turns the same sheet into the
   countdown. The timer button in the header opens it; a task's Focus button
   opens it for that task. A planned study session (study mode) starts at its
   own length.
@@ -333,7 +335,9 @@ extended, followed by a break, and run in rounds that start by themselves.
   ends the block where the pause began and resuming starts a new one. Stopping
   ends it there, and a block of the timer's own under 2 minutes is removed. A
   timer for a task whose block covers now uses that block and only ever
-  lengthens it. Rounds get a block each; breaks are gaps. "+5 min" on a
+  lengthens it. Stopping such a timer from a button (`stopTimer` in
+  `focus.ts`) with 5 minutes or more of the block unused shows a message
+  offering "Trim block" (`trimTo`), which can be undone. Rounds get a block each; breaks are gaps. "+5 min" on a
   finished timer lengthens the same block. Blocks stop at midnight. The
   timeline marks the live block (`data-live`).
 - **With the page closed** (`timerPush.ts`, migration 0007, `send-reminders`):

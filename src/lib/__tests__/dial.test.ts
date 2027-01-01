@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { angleOf, laps, lengthText, pressAt, snap, snapPress, turn } from '../dial'
+import { angleOf, laps, lengthText, pressAt, quickLengths, remember, snap, snapPress, turn } from '../dial'
 
 describe('angleOf', () => {
   it.each([
@@ -88,5 +88,28 @@ describe('lengthText', () => {
     [75, '1 h 15 min'],
   ])('%i -> %s', (minutes, text) => {
     expect(lengthText(minutes)).toBe(text)
+  })
+})
+
+describe('recent lengths', () => {
+  it('keeps the last three of the user\'s own lengths, newest first', () => {
+    let recent: number[] = []
+    for (const m of [20, 35, 50, 40]) recent = remember(recent, m)
+    expect(recent).toEqual([40, 50, 35])
+  })
+
+  it('moves a length used again to the front instead of keeping it twice', () => {
+    expect(remember([40, 50, 35], 35)).toEqual([35, 40, 50])
+  })
+
+  it('does not keep a length that has a button already', () => {
+    expect(remember([40], 25)).toEqual([40])
+  })
+
+  it('offers them among the fixed buttons, shortest first', () => {
+    expect(quickLengths([])).toEqual([5, 15, 25, 45, 60, 90])
+    expect(quickLengths([40, 50, 35])).toEqual([5, 15, 25, 35, 40, 45, 50, 60, 90])
+    // More than three saved by an older version: only the newest three show.
+    expect(quickLengths([40, 50, 35, 12])).not.toContain(12)
   })
 })

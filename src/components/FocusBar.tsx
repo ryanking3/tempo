@@ -1,4 +1,4 @@
-import { clock, remainingMs, timerName, useFocus } from '../lib/focus'
+import { clock, remainingMs, stopTimer, timerName, useFocus } from '../lib/focus'
 import { useStore } from '../lib/store'
 import { useUi } from '../lib/ui'
 import { useNow } from '../lib/useTimer'
@@ -7,7 +7,7 @@ import { Icon } from './Icon'
 /** The running timer, always in reach under the page. Opens the full timer when pressed. */
 export function FocusBar() {
   const session = useFocus((s) => s.session)
-  const { pause, resume, extend, stop } = useFocus()
+  const { pause, resume, extend } = useFocus()
   const name = useStore((s) => (session ? timerName(session, s.data.tasks) : ''))
   const setTiming = useUi((s) => s.setTiming)
   const now = useNow(session !== null)
@@ -50,7 +50,7 @@ export function FocusBar() {
       <button className="btn h-9 px-2 tabular-nums" onClick={() => extend(5)} aria-label="Add 5 minutes" title="Add 5 minutes">
         +5
       </button>
-      <button className="btn h-9" onClick={() => stop()}>
+      <button className="btn h-9" onClick={() => stopTimer()}>
         Stop
       </button>
     </div>

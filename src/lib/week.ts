@@ -13,6 +13,8 @@ export interface WeekSummary {
   habits: { id: string; name: string; count: number; target: number }[]
   /** Study sessions and reviews finished in the week, by topic. */
   study: { key: string; exam: string; topic: string; sessions: number; minutes: number }[]
+  /** The same study time added up for each exam, most time first. */
+  exams: { id: string; name: string; sessions: number; minutes: number }[]
 }
 
 const live = <T extends { deleted: boolean }>(table: Record<string, T>): T[] =>
@@ -61,6 +63,15 @@ export function weekSummary(data: Data, start: string): WeekSummary {
     study.set(key, row)
   }
 
+  const exams = new Map<string, WeekSummary['exams'][number]>()
+  for (const row of study.values()) {
+    const id = row.key.slice(0, row.key.indexOf(':'))
+    const exam = exams.get(id) ?? { id, name: row.exam, sessions: 0, minutes: 0 }
+    exam.sessions += row.sessions
+    exam.minutes += row.minutes
+    exams.set(id, exam)
+  }
+
   return {
     done: finished.length,
     open: tasks
@@ -70,5 +81,6 @@ export function weekSummary(data: Data, start: string): WeekSummary {
     areas: [...areas.values()].sort((a, b) => b.done - a.done),
     habits,
     study: [...study.values()].sort((a, b) => b.minutes - a.minutes),
+    exams: [...exams.values()].sort((a, b) => b.minutes - a.minutes),
   }
 }

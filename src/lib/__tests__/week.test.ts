@@ -59,4 +59,24 @@ describe('weekSummary', () => {
       { exam: 'Cardiology', topic: 'Arrhythmias', sessions: 2, minutes: 105 },
     ])
   })
+
+  it('adds the topics up for each exam, most time first', () => {
+    const cardio = addExam('Cardiology', '2027-01-04')
+    addTopic(cardio.id, 'Arrhythmias')
+    addTopic(cardio.id, 'Heart failure')
+    state().patch('exams', cardio.id, { availability: [120, 0, 0, 0, 0, 0, 0] })
+    generatePlan(cardio.id, START)
+    const renal = addExam('Renal', '2027-01-04')
+    addTopic(renal.id, 'AKI')
+    state().patch('exams', renal.id, { availability: [0, 60, 0, 0, 0, 0, 0] })
+    generatePlan(renal.id, START)
+    for (const t of live(state().data.tasks)) finish(t.id, t.scheduled_date!, t.scheduled_date === '2026-12-29' ? 90 : 0)
+
+    const w = weekSummary(state().data, START)
+    const total = (name: string) => w.study.filter((s) => s.exam === name).reduce((sum, s) => sum + s.minutes, 0)
+    expect(w.exams.map((e) => e.name)).toEqual(['Cardiology', 'Renal'])
+    expect(w.exams[0]).toMatchObject({ id: cardio.id, minutes: total('Cardiology') })
+    expect(w.exams[1]).toMatchObject({ id: renal.id, sessions: 1, minutes: 90 })
+    expect(w.exams[0].minutes).toBeGreaterThan(90)
+  })
 })

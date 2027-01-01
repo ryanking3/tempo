@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useFocus } from '../focus'
+import { stopTimer, useFocus } from '../focus'
+import { useToast } from '../undo'
 import { addBlock, addTask, live, useStore } from '../store'
 
 const MIN = 60_000
@@ -13,6 +14,7 @@ beforeEach(() => {
   useStore.getState().reset(null)
   useStore.getState().setSettings({ timerBlocks: true })
   useFocus.setState({ session: null, done: null })
+  useToast.setState({ toast: null })
 })
 
 describe('a timer on the calendar', () => {
@@ -116,5 +118,60 @@ describe('a timer on the calendar', () => {
     useStore.getState().setSettings({ timerBlocks: false })
     focus().start({ durationMin: 15 }, T0)
     expect(blocks()).toEqual([])
+  })
+})
+
+describe('stopping early on a planned block', () => {
+  const toast = () => useToast.getState().toast
+  const planned = (duration_min = 60) => {
+    const task = addTask({ title: 'Essay' })
+    addBlock({ date: '2026-12-28', start_min: 600, duration_min, task_id: task.id, label: '' })
+    return task
+  }
+
+  it('offers to end the block where the timer stopped, and can be undone', () => {
+    const task = planned()
+    focus().start({ durationMin: 45, taskId: task.id }, T0)
+    stopTimer(T0 + 25 * MIN)
+    expect(spans()).toEqual([[600, 60, '']])
+    expect(toast()).toMatchObject({ message: 'Stopped with 35m of the block left', action: { label: 'Trim block' } })
+
+    toast()!.action!.run()
+    expect(spans()).toEqual([[600, 25, '']])
+    expect(toast()?.message).toBe('Block trimmed to 25m')
+    toast()!.undo!()
+    expect(spans()).toEqual([[600, 60, '']])
+  })
+
+  it('counts from where a paused timer was paused', () => {
+    const task = planned()
+    focus().start({ durationMin: 45, taskId: task.id }, T0)
+    focus().pause(T0 + 20 * MIN)
+    stopTimer(T0 + 28 * MIN)
+    toast()!.action!.run()
+    expect(spans()).toEqual([[600, 20, '']])
+  })
+
+  it('never cuts the block under five minutes', () => {
+    const task = planned()
+    focus().start({ durationMin: 45, taskId: task.id }, T0)
+    stopTimer(T0 + MIN)
+    toast()!.action!.run()
+    expect(spans()).toEqual([[600, 5, '']])
+  })
+
+  it('says nothing when little of the block is left', () => {
+    const task = planned(30)
+    focus().start({ durationMin: 30, taskId: task.id }, T0)
+    stopTimer(T0 + 27 * MIN)
+    expect(toast()).toBeNull()
+    expect(spans()).toEqual([[600, 30, '']])
+  })
+
+  it('says nothing for a block the timer made, which shrinks by itself', () => {
+    focus().start({ durationMin: 45, label: 'a' }, T0)
+    stopTimer(T0 + 10 * MIN)
+    expect(toast()).toBeNull()
+    expect(spans()).toEqual([[600, 10, 'a']])
   })
 })

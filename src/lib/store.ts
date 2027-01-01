@@ -41,6 +41,8 @@ export interface Settings {
   pushActive: boolean
   /** Timer length in minutes: the default, and the last one set on the dial. */
   focusMin: number
+  /** The last few timer lengths used that are not one of the fixed buttons, newest first. */
+  recentTimers: number[]
   /** Break offered after a timer, as last chosen; 0 for none. */
   breakMin: number
   /** Rounds and breaks follow each other without asking, as last chosen. */
@@ -94,6 +96,7 @@ const defaults = (): Persisted => ({
     eveningMin: 18 * 60,
     pushActive: false,
     focusMin: 25,
+    recentTimers: [],
     breakMin: 0,
     repeatRounds: false,
     alarmSound: true,
