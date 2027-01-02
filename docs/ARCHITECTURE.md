@@ -316,7 +316,9 @@ extended, followed by a break, and run in rounds that start by themselves.
   The ring follows the pointer exactly while the value snaps to whole minutes when turned and to the nearest five on a single press (`dial.ts`); the
   number in the middle can be typed. The quick-length buttons are the fixed
   `PRESETS` plus the last three lengths of the user's own (`remember`,
-  `quickLengths`; setting `recentTimers`, this device only). Starting turns the same sheet into the
+  `quickLengths`; setting `recentTimers`, this device only). The "what for"
+  field suggests the last five names used (`rememberLabel`, setting
+  `recentLabels`, a `datalist`). Starting turns the same sheet into the
   countdown. The timer button in the header opens it; a task's Focus button
   opens it for that task. A planned study session (study mode) starts at its
   own length.

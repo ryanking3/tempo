@@ -246,3 +246,23 @@ test('stopping early on a planned block offers to trim it, and the trim can be u
   await toast.getByRole('button', { name: 'Undo' }).click()
   await expect(block).toContainText('10:00–11:00')
 })
+
+test('a name given to a timer is suggested the next time', async ({ page }) => {
+  const names = page.getByTestId('timer-labels').locator('option')
+  await open(page)
+  await expect(names).toHaveCount(0)
+  await page.getByLabel('What the timer is for').fill('Study cardio')
+  await start(page).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Stop' }).click()
+
+  await open(page)
+  await page.getByLabel('What the timer is for').fill('Anki')
+  await start(page).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Stop' }).click()
+
+  await open(page)
+  await expect(page.getByLabel('What the timer is for')).toHaveValue('')
+  await expect(names).toHaveCount(2)
+  await expect(names.first()).toHaveAttribute('value', 'Anki')
+  await expect(names.last()).toHaveAttribute('value', 'Study cardio')
+})

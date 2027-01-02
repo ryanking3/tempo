@@ -43,6 +43,8 @@ export interface Settings {
   focusMin: number
   /** The last few timer lengths used that are not one of the fixed buttons, newest first. */
   recentTimers: number[]
+  /** The last few names given to timers with no task, newest first, offered again as suggestions. */
+  recentLabels: string[]
   /** Break offered after a timer, as last chosen; 0 for none. */
   breakMin: number
   /** Rounds and breaks follow each other without asking, as last chosen. */
@@ -97,6 +99,7 @@ const defaults = (): Persisted => ({
     pushActive: false,
     focusMin: 25,
     recentTimers: [],
+    recentLabels: [],
     breakMin: 0,
     repeatRounds: false,
     alarmSound: true,

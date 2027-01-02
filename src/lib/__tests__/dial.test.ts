@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { angleOf, laps, lengthText, pressAt, quickLengths, remember, snap, snapPress, turn } from '../dial'
+import { angleOf, laps, lengthText, pressAt, quickLengths, remember, rememberLabel, snap, snapPress, turn } from '../dial'
 
 describe('angleOf', () => {
   it.each([
@@ -111,5 +111,21 @@ describe('recent lengths', () => {
     expect(quickLengths([40, 50, 35])).toEqual([5, 15, 25, 35, 40, 45, 50, 60, 90])
     // More than three saved by an older version: only the newest three show.
     expect(quickLengths([40, 50, 35, 12])).not.toContain(12)
+  })
+})
+
+describe('recent timer names', () => {
+  it('keeps the last five, newest first', () => {
+    let recent: string[] = []
+    for (const l of ['a', 'b', 'c', 'd', 'e', 'f']) recent = rememberLabel(recent, l)
+    expect(recent).toEqual(['f', 'e', 'd', 'c', 'b'])
+  })
+
+  it('counts a name once whatever its capitals or spaces, keeping the newest spelling', () => {
+    expect(rememberLabel(['Study cardio', 'Anki'], '  study Cardio ')).toEqual(['study Cardio', 'Anki'])
+  })
+
+  it('ignores a timer with no name', () => {
+    expect(rememberLabel(['Anki'], '   ')).toEqual(['Anki'])
   })
 })

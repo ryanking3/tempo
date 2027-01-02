@@ -80,3 +80,13 @@ export function remember(recent: number[], minutes: number, presets = PRESETS): 
 export function quickLengths(recent: number[], presets = PRESETS): number[] {
   return [...new Set([...presets, ...recent.slice(0, RECENT_KEPT)])].sort((a, b) => a - b)
 }
+
+/** How many "what for" names are kept to suggest again. */
+export const LABELS_KEPT = 5
+
+/** The names given to timers lately, newest first, after one called `label`. The same name in other capitals counts once. */
+export function rememberLabel(recent: string[], label: string): string[] {
+  const name = label.trim()
+  if (!name) return recent
+  return [name, ...recent.filter((l) => l.toLowerCase() !== name.toLowerCase())].slice(0, LABELS_KEPT)
+}

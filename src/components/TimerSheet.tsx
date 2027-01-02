@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { unlockAudio } from '../lib/alarm'
-import { lengthText, PRESETS, quickLengths, remember } from '../lib/dial'
+import { lengthText, PRESETS, quickLengths, remember, rememberLabel } from '../lib/dial'
 import { clock, MAX_TIMER_MIN, nextPhase, remainingMs, stopTimer, timerName, useFocus, type Session } from '../lib/focus'
 import { requestNotifications } from '../lib/notify'
 import { sessionOf, useStore } from '../lib/store'
@@ -107,6 +107,7 @@ export function TimerSheet({ taskId, onClose }: { taskId?: string; onClose: () =
     setSettings({
       breakMin,
       repeatRounds: repeat,
+      ...(forTask ? {} : { recentLabels: rememberLabel(settings.recentLabels, label) }),
       ...(chosen ? { focusMin: minutes, recentTimers: remember(settings.recentTimers, minutes) } : {}),
     })
     start({ durationMin: minutes, taskId: forTask, label, breakMin, repeat: breakMin > 0 && repeat })
@@ -189,13 +190,23 @@ export function TimerSheet({ taskId, onClose }: { taskId?: string; onClose: () =
                 </button>
               </div>
             ) : (
-              <input
-                className="input max-w-xs text-center"
-                aria-label="What the timer is for"
-                placeholder="What for? (optional)"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-              />
+              <>
+                <input
+                  className="input max-w-xs text-center"
+                  aria-label="What the timer is for"
+                  placeholder="What for? (optional)"
+                  list="timer-labels"
+                  autoComplete="off"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                />
+                {/* Names used lately, offered as the field is typed in. */}
+                <datalist id="timer-labels" data-testid="timer-labels">
+                  {settings.recentLabels.map((l) => (
+                    <option key={l} value={l} />
+                  ))}
+                </datalist>
+              </>
             )}
 
             <div className="flex flex-col items-center gap-2">
